@@ -12,23 +12,22 @@ final class Subject extends Model
     public function listForExamType(int $examTypeId): array
     {
         $statement = $this->connection()->prepare(
+            // One pass over the questions of this exam type (not one count per exam): fast even on slow shared hosting.
             'SELECT s.id, s.slug, s.name, s.icon, COUNT(e.id) AS available_exam_count
              FROM ' . $this->table('subjects') . ' s
-             LEFT JOIN ' . $this->table('exams') . ' e
-                 ON e.subject_id = s.id
-                AND e.is_active = 1
-                AND e.exam_type_id = :exam_type_id
-                AND (
-                    SELECT COUNT(*)
-                    FROM ' . $this->table('questions') . ' q
-                    WHERE q.exam_id = e.id
-                ) = e.total_questions
+             INNER JOIN ' . $this->table('exams') . ' e
+                 ON e.subject_id = s.id AND e.is_active = 1 AND e.exam_type_id = :exam_type_id
+             INNER JOIN (
+                 SELECT q.exam_id, COUNT(*) AS n
+                 FROM ' . $this->table('questions') . ' q
+                 INNER JOIN ' . $this->table('exams') . ' ex ON ex.id = q.exam_id AND ex.exam_type_id = :exam_type_id_2 AND ex.is_active = 1
+                 GROUP BY q.exam_id
+             ) qc ON qc.exam_id = e.id AND qc.n = e.total_questions
              WHERE s.is_active = 1
              GROUP BY s.id, s.slug, s.name, s.icon
-             HAVING COUNT(e.id) > 0
              ORDER BY s.name'
         );
-        $statement->execute(['exam_type_id' => $examTypeId]);
+        $statement->execute(['exam_type_id' => $examTypeId, 'exam_type_id_2' => $examTypeId]);
         return $statement->fetchAll();
     }
 

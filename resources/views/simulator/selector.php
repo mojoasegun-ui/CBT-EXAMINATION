@@ -15,6 +15,7 @@ $homeUrl = rtrim((string) $baseUrl, '/') !== '' ? rtrim((string) $baseUrl, '/') 
     <title>Practice CBT | <?= e($appName) ?></title>
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <script defer src="<?= e(asset('js/selector.js')) ?>"></script>
+    <script defer src="<?= e(asset('js/selector-guide.js')) ?>"></script>
     <script defer src="<?= e(asset('js/push.js')) ?>"></script>
 </head>
 <body class="min-h-screen bg-slate-50 text-ink antialiased">
@@ -125,6 +126,13 @@ $homeUrl = rtrim((string) $baseUrl, '/') !== '' ? rtrim((string) $baseUrl, '/') 
                 <p class="inline-flex items-center gap-2 text-sm text-muted"><svg class="h-4 w-4 text-success" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>No signup. Your progress stays in this browser session.</p>
             </div>
             <?php if ($notice !== null): ?><p class="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700" role="alert" tabindex="-1" data-notice><?= e($notice) ?></p><?php endif; ?>
+            <ol class="guide-steps" aria-label="Your progress" data-guide-steps>
+                <li class="is-current" data-guide-step="1"><button type="button" data-guide-go="1"><span>1</span>Exam</button></li>
+                <li data-guide-step="2"><button type="button" data-guide-go="2"><span>2</span>Subject</button></li>
+                <li data-guide-step="3"><button type="button" data-guide-go="3"><span>3</span>Year</button></li>
+                <li data-guide-step="4"><button type="button" data-guide-go="4"><span>&#10003;</span>Start</button></li>
+            </ol>
+            <p class="guide-hint" data-guide-hint aria-live="polite">Start by choosing your exam: JAMB, WAEC or NECO.</p>
             <div class="mb-6 flex flex-col gap-3 rounded-2xl border border-blue-100 bg-gradient-to-r from-blue-50 via-white to-amber-50 p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <p class="text-[10px] font-extrabold uppercase tracking-[.18em] text-primary">Selection summary</p>
@@ -202,6 +210,11 @@ $homeUrl = rtrim((string) $baseUrl, '/') !== '' ? rtrim((string) $baseUrl, '/') 
             </form>
         </div>
     </section>
+
+    <div class="guide-bar" data-guide-bar hidden>
+        <div class="guide-bar__text"><span class="guide-bar__label">Ready</span><span class="guide-bar__pick" data-guide-pick></span></div>
+        <button type="button" class="guide-bar__btn" data-guide-start>Start exam <span aria-hidden="true">&rarr;</span></button>
+    </div>
 
     <div class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4" data-identity-modal aria-modal="true" role="dialog">
         <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-slate-200">

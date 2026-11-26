@@ -29,7 +29,7 @@ final class BrandingController extends PortalController
             'area' => 'console',
             'title' => 'Branding',
             'saved' => $saved,
-            'defaults' => ['product_name' => PlatformSettings::DEFAULT_NAME, 'short_name' => PlatformSettings::DEFAULT_SHORT, 'tagline' => PlatformSettings::DEFAULT_TAGLINE],
+            'defaults' => ['cbt_name' => PlatformSettings::DEFAULT_CBT, 'product_name' => PlatformSettings::DEFAULT_NAME, 'short_name' => PlatformSettings::DEFAULT_SHORT, 'tagline' => PlatformSettings::DEFAULT_TAGLINE],
         ]);
     }
 
@@ -40,6 +40,7 @@ final class BrandingController extends PortalController
             'short_name' => $request->input('short_name', ''),
             'tagline' => $request->input('tagline', ''),
             'support_email' => $request->input('support_email', ''),
+            'cbt_name' => $request->input('cbt_name', ''),
         ];
         [$clean, $errors] = PlatformSettings::validate($input);
         if ($errors !== []) {
@@ -48,6 +49,9 @@ final class BrandingController extends PortalController
         // Typing the default name is the same as having none: nothing special is stored.
         if ($clean['product_name'] === PlatformSettings::DEFAULT_NAME) {
             $clean['product_name'] = '';
+        }
+        if ($clean['cbt_name'] === PlatformSettings::DEFAULT_CBT) {
+            $clean['cbt_name'] = '';
         }
         $this->settings->save($clean, $this->guard->id());
         $this->audit->record('platform.branding', 'Updated the product name and contact details', meta: array_filter($clean, static fn (string $v): bool => $v !== ''));

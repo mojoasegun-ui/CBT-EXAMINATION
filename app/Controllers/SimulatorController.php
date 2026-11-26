@@ -61,7 +61,7 @@ final class SimulatorController extends Controller
 
         return $this->render('simulator/selector', [
             'knownProfile' => $known,
-            'appName' => $this->service('config')['app']['name'],
+            'appName' => $this->service('config')['app']['cbt_name'],
             'baseUrl' => $this->baseUrl(),
             'csrfToken' => $this->csrf->token(),
             'examTypes' => $this->examService->listExamTypes(),
@@ -135,7 +135,7 @@ final class SimulatorController extends Controller
         }
 
         return $this->render('simulator/exam', [
-            'appName' => $this->service('config')['app']['name'],
+            'appName' => $this->service('config')['app']['cbt_name'],
             'baseUrl' => $this->baseUrl(),
             'attemptToken' => $token,
             'csrfToken' => $this->csrf->token(),
@@ -206,7 +206,7 @@ final class SimulatorController extends Controller
         $timeLimitSeconds = (int) $attempt['duration_minutes'] * 60;
 
         return $this->render('simulator/results', [
-            'appName' => $this->service('config')['app']['name'],
+            'appName' => $this->service('config')['app']['cbt_name'],
             'baseUrl' => $this->baseUrl(),
             'attemptToken' => $token,
             'csrfToken' => $this->csrf->token(),

@@ -67,6 +67,26 @@ final class Enrolment extends Model
         return $closed;
     }
 
+    /**
+     * Record the outcome for some students in the current session (only those still undecided), or, with $outcome = null,
+     * put them back to undecided. @param list<int> $studentIds @return int rows changed
+     */
+    public function setOutcomes(int $schoolId, array $studentIds, ?string $outcome): int
+    {
+        if ($studentIds === []) {
+            return 0;
+        }
+        $e = $this->table('student_enrolments');
+        $marks = implode(',', array_fill(0, count($studentIds), '?'));
+        $ids = array_map('intval', $studentIds);
+        if ($outcome === null) {
+            return $this->run("UPDATE {$e} en JOIN " . $this->table('academic_sessions') . " s ON s.id = en.session_id AND s.is_current = 1 AND s.school_id = en.school_id
+                SET en.outcome = 'in_progress', en.updated_at = ? WHERE en.school_id = ? AND en.outcome IN ('promoted','repeated','graduated') AND en.student_id IN ({$marks})", [self::now(), $schoolId, ...$ids]);
+        }
+        return $this->run("UPDATE {$e} en JOIN " . $this->table('academic_sessions') . " s ON s.id = en.session_id AND s.is_current = 1 AND s.school_id = en.school_id
+            SET en.outcome = ?, en.updated_at = ? WHERE en.school_id = ? AND en.outcome = 'in_progress' AND en.student_id IN ({$marks})", [$outcome, self::now(), $schoolId, ...$ids]);
+    }
+
     /** @return list<array<string,mixed>> sessions newest first, with how many students were enrolled in each */
     public function sessions(int $schoolId): array
     {

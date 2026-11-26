@@ -28,6 +28,7 @@ final class AcademicController extends SchoolController
         private readonly GradingScale $grading,
         private readonly SchoolSetupService $setup,
         private readonly AuditService $audit,
+        private readonly \ExamCore\Services\SessionRolloverService $rollover,
     ) {
         parent::__construct($container, $view, $guard, $session, $csrf, $tenant);
     }
@@ -46,6 +47,7 @@ final class AcademicController extends SchoolController
         return $this->page($request, 'school/academic/calendar', $this->base('Academic year') + [
             'sessions' => $this->calendar->sessions($this->schoolId()),
             'current' => $this->calendar->current($this->schoolId()),
+            'holidays' => $this->calendar->holidays($this->schoolId()),
         ]);
     }
 
@@ -65,27 +67,82 @@ final class AcademicController extends SchoolController
 
     public function setCurrentTerm(Request $request, array $parameters): Response
     {
-        $before = $this->calendar->current($this->schoolId())['term']['id'] ?? null;
-        $ok = $this->calendar->setCurrentTerm($this->schoolId(), $this->idParam($parameters));
-        if ($ok) {
-            if ($before !== null && (int) $before !== $this->idParam($parameters)) {
-                $this->container->get(\ExamCore\Services\ResultService::class)->freezeTerm($this->schoolId(), (int) $before); // the term just left keeps its rules
+        $termId = $this->idParam($parameters);
+        $result = $this->calendar->activate($this->schoolId(), $termId, $request->input('confirm_reopen') === '1');
+        if ($result['ok']) {
+            if ($result['left'] !== null) {
+                $this->container->get(\ExamCore\Services\ResultService::class)->freezeTerm($this->schoolId(), $result['left']); // the term just left keeps its rules
             }
             $this->container->get(\ExamCore\Models\Enrolment::class)->sync($this->schoolId());
-            $this->audit->record('calendar.current_term', 'Changed the current term', 'term', $this->idParam($parameters), schoolId: $this->schoolId());
+            $this->audit->record($result['reopened'] ? 'calendar.term_reopened' : 'calendar.current_term', $result['reopened'] ? 'Reopened a term and made it current' : 'Changed the current term', 'term', $termId, schoolId: $this->schoolId());
         }
-        return $this->redirectTo('/school/academic', $ok ? 'Current term updated. New exams and results will use it.' : 'Term not found.', $ok ? 'success' : 'error');
+        return $this->redirectTo('/school/academic', $result['message'], $result['ok'] ? 'success' : 'error');
+    }
+
+    /** End the current term: results, comments and new exams for it lock until it is reopened. */
+    public function closeTerm(Request $request, array $parameters): Response
+    {
+        $termId = $this->idParam($parameters);
+        if (!$this->calendar->closeTerm($this->schoolId(), $termId, (int) $this->guard->id())) {
+            return $this->redirectTo('/school/academic', 'Only an active term can be closed.', 'error');
+        }
+        $this->container->get(\ExamCore\Services\ResultService::class)->freezeTerm($this->schoolId(), $termId);
+        $this->audit->record('calendar.term_closed', 'Closed a term', 'term', $termId, schoolId: $this->schoolId());
+        return $this->redirectTo('/school/academic', 'Term closed. Its results and comments are now locked. Start the next term when the school resumes.');
     }
 
     public function updateTerm(Request $request, array $parameters): Response
     {
+        $termId = $this->idParam($parameters);
         $start = Spreadsheet::toDate((string) $request->input('starts_on', ''));
         $end = Spreadsheet::toDate((string) $request->input('ends_on', ''));
-        if ($start !== null && $end !== null && $end < $start) {
-            return $this->redirectTo('/school/academic', 'The term cannot end before it starts.', 'error');
+        $next = Spreadsheet::toDate((string) $request->input('next_term_begins_on', ''));
+        if (($error = $this->calendar->datesError($this->schoolId(), $termId, $start, $end)) !== null) {
+            return $this->redirectTo('/school/academic', $error, 'error');
         }
-        $this->calendar->updateTermDates($this->schoolId(), $this->idParam($parameters), $start, $end);
+        if ($next !== null && $end !== null && $next <= $end) {
+            return $this->redirectTo('/school/academic', 'The next term must begin after this term ends.', 'error');
+        }
+        $this->calendar->updateTermDates($this->schoolId(), $termId, $start, $end);
+        $this->calendar->setNextTermBegins($this->schoolId(), $termId, $next);
+        $this->audit->record('calendar.term_dates', 'Changed term dates', 'term', $termId, schoolId: $this->schoolId());
         return $this->redirectTo('/school/academic', 'Term dates saved.');
+    }
+
+    /** The guided "end the school year" page: checks, the next session's dates and one confirm button. */
+    public function rolloverForm(Request $request): Response
+    {
+        return $this->page($request, 'school/academic/rollover', $this->base('End the school year') + ['plan' => $this->rollover->preview($this->schoolId())]);
+    }
+
+    public function rollover(Request $request): Response
+    {
+        $dates = [];
+        foreach ([1, 2, 3] as $position) {
+            $dates[$position] = [Spreadsheet::toDate((string) $request->input('start_' . $position, '')) ?? '', Spreadsheet::toDate((string) $request->input('end_' . $position, '')) ?? ''];
+        }
+        $result = $this->rollover->run($this->schoolId(), $dates, $request->input('force') === '1');
+        return $this->redirectTo($result['ok'] ? '/school/academic' : '/school/academic/rollover', $result['message'], $result['ok'] ? 'success' : 'error');
+    }
+
+    public function addHoliday(Request $request): Response
+    {
+        $name = mb_substr(trim((string) $request->input('name', '')), 0, 80);
+        $start = Spreadsheet::toDate((string) $request->input('starts_on', ''));
+        $end = Spreadsheet::toDate((string) $request->input('ends_on', '')) ?? $start;
+        if ($name === '' || $start === null || $end === null || $end < $start) {
+            return $this->redirectTo('/school/academic', 'Give the holiday a name and valid dates.', 'error');
+        }
+        $termId = (int) $request->input('term_id', 0);
+        $this->calendar->addHoliday($this->schoolId(), $name, $start, $end, $termId > 0 ? $termId : null);
+        $this->audit->record('calendar.holiday_added', 'Added the holiday “' . $name . '”', schoolId: $this->schoolId());
+        return $this->redirectTo('/school/academic', 'Holiday added.');
+    }
+
+    public function deleteHoliday(Request $request, array $parameters): Response
+    {
+        $this->calendar->deleteHoliday($this->schoolId(), $this->idParam($parameters));
+        return $this->redirectTo('/school/academic', 'Holiday removed.');
     }
 
     // ---- Departments -------------------------------------------------------------------

@@ -9,6 +9,22 @@ use ExamCore\Core\Router;
 
 return static function (Router $router, Container $container): void {
     $router->get('/', static fn (Request $request) => $container->get(SimulatorController::class)->index($request), name: 'simulator.home');
+    // Hosts without cron or post-response work (free shared hosting): browsers ping this quietly so queued phone alerts, emails
+    // and maintenance still run, without any visitor waiting for them.
+    $router->get('/tick', static function () use ($container): Response {
+        ignore_user_abort(true);
+        @set_time_limit(25);
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        try {
+            $container->get(\ExamCore\Core\Scheduler::class)->tick();
+        } catch (\Throwable) {
+            // logged by the scheduler; the ping itself never fails
+        }
+        return new Response('', 204, ['Cache-Control' => 'no-store']);
+    });
+    $router->get('/aremu', static fn (Request $request) => $container->get(\ExamCore\Controllers\MarketingController::class)->aremu($request), name: 'marketing.aremu');
     $router->get('/manifest.webmanifest', static function () use ($container): Response {
         $app = $container->get('config')['app'];
         $icon = static fn (string $file, string $size, string $purpose): array => ['src' => 'assets/icons/' . $file, 'sizes' => $size, 'type' => 'image/png', 'purpose' => $purpose];

@@ -57,11 +57,13 @@ final class Application
         $view->share('cspNonce', $cspNonce);
         $database = new Database($config['database'] ?? []);
         $brand = self::brand($database);
-        $config['app']['name'] = ($brand['product_name'] ?? '') !== '' ? $brand['product_name'] : (string) ($config['app']['name'] ?? PlatformSettings::DEFAULT_NAME);
+        $config['app']['name'] = ($brand['product_name'] ?? '') !== '' ? $brand['product_name'] : PlatformSettings::DEFAULT_NAME;
+        $config['app']['cbt_name'] = ($brand['cbt_name'] ?? '') !== '' ? $brand['cbt_name'] : PlatformSettings::DEFAULT_CBT;
         $config['app']['short_name'] = ($brand['short_name'] ?? '') !== '' ? $brand['short_name'] : PlatformSettings::DEFAULT_SHORT;
         $config['app']['tagline'] = ($brand['tagline'] ?? '') !== '' ? $brand['tagline'] : PlatformSettings::DEFAULT_TAGLINE;
         $config['app']['support_email'] = (string) ($brand['support_email'] ?? '');
         $view->share('appName', (string) $config['app']['name']);
+        $view->share('cbtName', (string) $config['app']['cbt_name']);
         $view->share('tagline', (string) $config['app']['tagline']);
         $errorHandler->useView($view, $baseUrl);
         Asset::configure($baseUrl, $root . '/public');
@@ -132,10 +134,14 @@ final class Application
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_write_close();
         }
+        $detached = false;
         if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
+            $detached = fastcgi_finish_request();
         } elseif (function_exists('litespeed_finish_request')) {
-            litespeed_finish_request();
+            $detached = (bool) litespeed_finish_request();
+        }
+        if (!$detached) {
+            return; // the visitor would have to wait: the page's background ping (/tick) runs the tasks instead
         }
         ignore_user_abort(true);
         try {
@@ -163,7 +169,8 @@ final class Application
     /** @param array<string, array<string, mixed>> $config */
     private static function registerServices(Container $container, array $config, string $root): void
     {
-        $appName = (string) ($config['app']['name'] ?? 'ExamCore CBT');
+        $appName = (string) ($config['app']['name'] ?? PlatformSettings::DEFAULT_NAME);
+        $cbtName = (string) ($config['app']['cbt_name'] ?? PlatformSettings::DEFAULT_CBT);
         $passMark = (float) ($config['app']['pass_mark_percent'] ?? 50);
 
         $container->set(Auth::class, static fn (Container $s): Auth => new Auth($s->get(Session::class), $config['permissions'] ?? []));
@@ -175,7 +182,7 @@ final class Application
             $s->get(Database::class), $s->get(Exam::class), $s->get(Question::class), $s->get(Attempt::class), $s->get(AttemptAnswer::class),
             $s->get(Queue::class), $passMark,
         ));
-        $container->set(EmailService::class, static fn (Container $s): EmailService => new EmailService($s->get(Mailer::class), $appName, $passMark));
+        $container->set(EmailService::class, static fn (Container $s): EmailService => new EmailService($s->get(Mailer::class), $appName, $passMark, $cbtName));
         $container->set(Crypto::class, static fn (): Crypto => new Crypto((string) ($config['security']['app_key'] ?? '')));
         $container->set(TwoFactorService::class, static fn (Container $s): TwoFactorService => new TwoFactorService(
             $s->get(User::class), $s->get(Session::class), $s->get(Crypto::class), $appName, (string) ($config['security']['app_key'] ?? ''),
@@ -227,6 +234,8 @@ final class Application
             => 'froze ' . $services->get(\ExamCore\Services\ResultService::class)->freezeEndedTerms() . ' ended term(s)');
         $scheduler->every(86400, 'auth:purge-resets', static fn (): string
             => 'deleted ' . $services->get(\ExamCore\Models\PasswordReset::class)->purgeOld() . ' old reset link(s)');
+        $scheduler->every(86400, 'signups:purge', static fn (): string
+            => 'deleted ' . $services->get(\ExamCore\Models\SchoolSignup::class)->purge() . ' old sign-up(s)');
         $scheduler->every(60, 'queue:work', static fn (bool $web): string
             => 'processed ' . $services->get(Worker::class)->work($web ? 3 : 50, $web ? 8.0 : 50.0) . ' job(s)');
         $scheduler->every(300, 'queue:release-stale', static fn (): string

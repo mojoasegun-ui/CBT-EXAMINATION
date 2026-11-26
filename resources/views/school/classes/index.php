@@ -5,7 +5,7 @@ declare(strict_types=1);
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div><p class="eyebrow">Academics</p><h1 class="mt-2 font-display text-[30px] font-semibold text-ink">Classes</h1>
         <p class="mt-1 text-sm text-muted"><?= $total ?> class<?= $total === 1 ? '' : 'es' ?> · <?= number_format($students) ?> active students</p></div>
-    <a href="<?= e(url('/school/classes/promote')) ?>" class="btn btn-secondary"><?= icon('arrow-right') ?>End-of-session promotion</a>
+    <a href="<?= e(url('/school/promotion')) ?>" class="btn btn-secondary"><?= icon('arrow-right') ?>Promotion</a>
 </div>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-3">

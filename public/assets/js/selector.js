@@ -471,8 +471,8 @@
         launchLayer.classList.add("is-on");
         document.body.classList.add("menu-open");
         const steps = [...launchLayer.querySelectorAll("[data-step]")];
-        steps.forEach((li, i) => window.setTimeout(() => li.classList.add("is-done"), 450 + i * 550));
-        window.setTimeout(() => form.requestSubmit(), 450 + steps.length * 550 + 150);
+        steps.forEach((li, i) => window.setTimeout(() => li.classList.add("is-done"), 120 + i * 220));
+        window.setTimeout(() => form.requestSubmit(), 180); // the next page loads while the animation plays
     };
     window.addEventListener("pageshow", (event) => {
         if (event.persisted && launchLayer) {

@@ -97,7 +97,7 @@ final class DashboardController extends SchoolController
             'myClasses' => $isAdmin ? [] : array_map(static fn (array $a): array => $a + ['students' => $studentsByClass[(int) $a['class_id']] ?? 0], $this->subjects->forTeacher($schoolId, (int) $this->guard->id())),
         ]);
     }
-
+                           
     public function stopImpersonating(Request $request): Response
     {
         $schoolId = $this->guard->schoolId();

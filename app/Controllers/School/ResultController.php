@@ -156,6 +156,9 @@ final class ResultController extends SchoolController
         if ($term === null) {
             throw HttpException::notFound();
         }
+        if (!$this->calendar->isOpen($this->schoolId(), (int) $term['id'])) {
+            return $this->redirectTo('/school/results/students/' . $studentId . '?term=' . $term['id'], 'This term is closed, so comments are locked. Reopen it under Academic year to change them.', 'error');
+        }
         $clean = static fn ($v): ?string => ($t = mb_substr(trim((string) $v), 0, 400)) === '' ? null : $t;
         $this->results->saveRemarks($this->schoolId(), (int) $term['id'], $studentId, $clean($request->input('teacher_comment')), $clean($request->input('principal_comment')), (int) $this->guard->id());
         return $this->redirectTo('/school/results/students/' . $studentId . '?term=' . $term['id'], 'Comments saved.');
@@ -163,6 +166,10 @@ final class ResultController extends SchoolController
 
     public function settings(Request $request): Response
     {
+        $wanted = (int) $request->input('term', 0);
+        if ($wanted > 0 && !$this->calendar->isOpen($this->schoolId(), $wanted)) {
+            return $this->redirectTo('/school/results?' . http_build_query(['term' => $wanted, 'class' => $request->input('class')]), 'This term is closed, so report card settings are locked. Reopen it under Academic year to change them.', 'error');
+        }
         $ca = max(0, min(100, (int) $request->input('ca_weight', 40)));
         $this->results->saveSettings($this->schoolId(), [
             'ca_weight' => $ca, 'exam_weight' => 100 - $ca,

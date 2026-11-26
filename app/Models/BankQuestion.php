@@ -109,6 +109,19 @@ final class BankQuestion extends Model
         return array_column($this->rows('SELECT DISTINCT topic FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND subject = ? AND topic IS NOT NULL ORDER BY topic', [$schoolId, $subject]), 'topic');
     }
 
+    /** Published questions per subject and topic, for the exam wizard's topic picker. @return array<string, array<string, int>> */
+    public function publishedTopics(?int $schoolId): array
+    {
+        $out = [];
+        foreach ($this->rows('SELECT subject, COALESCE(NULLIF(topic, \'\'), \'\') AS topic, COUNT(*) AS n FROM ' . $this->table('bank_questions') . '
+            WHERE school_id <=> ? AND status = \'published\' GROUP BY subject, topic ORDER BY subject, topic', [$schoolId]) as $r) {
+            if ($r['topic'] !== '') {
+                $out[(string) $r['subject']][(string) $r['topic']] = (int) $r['n'];
+            }
+        }
+        return $out;
+    }
+
     public function countByStatus(?int $schoolId, string $status): int
     {
         return (int) $this->scalar('SELECT COUNT(*) FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND status = ?', [$schoolId, $status]);

@@ -16,6 +16,34 @@ $query = array_filter(['q' => $filters['q'], 'subject' => $filters['subject'], '
     </div>
 </div>
 
+<?php if ($area === 'console' && !empty($practice)): ?>
+    <section class="card mt-6 overflow-hidden">
+        <div class="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex items-start gap-3">
+                <span class="icon-tile shrink-0"><?= icon('globe') ?></span>
+                <div><p class="font-semibold text-ink">Public practice (the WAEC · NECO · JAMB home page)</p>
+                    <p class="mt-0.5 text-sm text-muted"><span class="font-semibold tabular-nums text-ink"><?= number_format($practice['sets']) ?></span> practice sets live · <span class="tabular-nums"><?= number_format($practice['questions']) ?></span> questions · <?= (int) $practice['subjects'] ?> subjects</p></div>
+            </div>
+            <form method="post" action="<?= e(url('/console/bank/practice/refresh')) ?>" data-submit-once>
+                <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+                <button class="btn btn-primary w-full sm:w-auto"><?= icon('refresh') ?><span data-label>Update public practice</span></button>
+            </form>
+        </div>
+        <details class="border-t border-line px-5 py-4 text-sm">
+            <summary class="cursor-pointer font-semibold text-brand">How a question gets onto the public site</summary>
+            <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-muted">
+                <li>Write it here with <b class="text-ink">New question</b> (or <b class="text-ink">Import</b> many from Excel). Fill options A–D and tick the correct one.</li>
+                <li>Under <b class="text-ink">Public practice</b> on the form, pick the board (WAEC, NECO or JAMB) and the year. Press <b class="text-ink">Save and publish</b>: it goes straight into that year’s practice set, live on the home page.</li>
+                <li>No board or year? It still joins the pool. Press <b class="text-ink">Update public practice</b> and every subject with 15 or more published questions gets its missing practice sets.</li>
+                <li>Questions with an image, a passage or an option E stay in the bank only, because the public player shows plain A–D questions.</li>
+            </ol>
+            <?php if ($practice['waiting'] !== []): ?>
+                <p class="mt-3 text-xs text-amber-700 dark:text-amber-400">Not on the public site yet: <?= e(implode(', ', array_map(static fn ($w) => $w['subject'] . ' (' . $w['count'] . ')', $practice['waiting']))) ?>. Each subject needs 15 published questions, then press Update.</p>
+            <?php endif; ?>
+        </details>
+    </section>
+<?php endif; ?>
+
 <?php if ($health !== []): ?>
     <section class="mt-6 flex gap-3 overflow-x-auto pb-2" aria-label="Bank health by subject">
         <?php foreach ($health as $h): $low = $h['published'] < 40; ?>

@@ -24,29 +24,29 @@ $mark = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6 5 13l15 7 15
         <div class="si-figure" aria-hidden="true">
             <div class="si-ring"></div><div class="si-ring si-ring-2"></div>
             <?php if ($photo !== null): ?><img src="<?= e(asset($photo)) ?>" alt="" class="si-photo" width="640" height="760"><?php else: ?><div class="si-art"><?= $cap ?></div><?php endif; ?>
-            <span class="si-chip si-chip-a">Instant marking</span><span class="si-chip si-chip-b">Timed like the real CBT</span>
+            <span class="si-chip si-chip-a">Results in minutes</span><span class="si-chip si-chip-b">Works on any phone</span>
         </div>
         <header class="si-brand">
             <a href="<?= e(url('/')) ?>" class="si-brand-link" aria-label="<?= e($appName) ?> home">
                 <span class="si-logo"><?= $mark ?></span>
-                <span><span class="si-brand-name"><?= e($appName) ?></span><span class="si-brand-sub">Smart Assessment Platform</span></span>
+                <span><span class="si-brand-name"><?= e($appName) ?></span><span class="si-brand-sub"><?= e($tagline ?? 'Innovative Learning. Greater Future.') ?></span></span>
             </a>
-            <span class="si-tag">Assess <b>&bull;</b> Monitor <b>&bull;</b> Excel</span>
+            <span class="si-tag">Learn <b>&bull;</b> Manage <b>&bull;</b> Excel</span>
         </header>
         <div class="si-copy">
             <p class="si-welcome">Welcome to</p>
             <h1 class="si-title"><?= e($appName) ?></h1>
-            <p class="si-lead">A modern, secure and powerful platform for Computer Based Testing.</p>
+            <p class="si-lead">Your whole school in one place: students, results, exams, parents and more.</p>
         </div>
         <ul class="si-features">
-            <li><span><?= icon('shield', 'h-5 w-5') ?></span><div><b>Secure &amp; Reliable</b><small>Your data is always protected</small></div></li>
-            <li><span><?= icon('sparkles', 'h-5 w-5') ?></span><div><b>Fast &amp; Seamless</b><small>Smooth on any phone or computer</small></div></li>
-            <li><span><?= icon('chart', 'h-5 w-5') ?></span><div><b>Comprehensive Analytics</b><small>Track progress with clear results</small></div></li>
+            <li><span><?= icon('shield', 'h-5 w-5') ?></span><div><b>Private by design</b><small>Every school&rsquo;s records are kept separate</small></div></li>
+            <li><span><?= icon('sparkles', 'h-5 w-5') ?></span><div><b>Fast on any phone</b><small>Light pages that work on weak networks</small></div></li>
+            <li><span><?= icon('chart', 'h-5 w-5') ?></span><div><b>Results &amp; report cards</b><small>From scores to printable report cards</small></div></li>
         </ul>
         <div class="si-trust">
-            <div><b>1,800+</b><small>Practice questions</small></div>
-            <div><b>22</b><small>Years of practice sets</small></div>
-            <div><b>3</b><small>Exam boards</small></div>
+            <div><b>30 days</b><small>Free trial</small></div>
+            <div><b>Any phone</b><small>Installable app</small></div>
+            <div><b>Your own</b><small>School portal</small></div>
         </div>
     </section>
 

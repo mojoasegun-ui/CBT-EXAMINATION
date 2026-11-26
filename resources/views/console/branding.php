@@ -15,6 +15,7 @@ $val = static fn (string $k): string => (string) ($old[$k] ?? $saved[$k] ?? '');
         <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
         <div class="pd-head"><h2><?= icon('palette', 'h-5 w-5') ?> Product details</h2></div>
         <?= field('product_name', 'Product name', $val('product_name') !== '' ? $val('product_name') : $defaults['product_name'], $errors, ['required' => true, 'hint' => '2 to 40 characters', 'attrs' => ' maxlength="40"']) ?>
+        <?= field('cbt_name', 'CBT product name', $val('cbt_name'), $errors, ['placeholder' => $defaults['cbt_name'], 'hint' => 'the free practice exams and exam room, a product inside the platform', 'attrs' => ' maxlength="40"']) ?>
         <?= field('short_name', 'Short name', $val('short_name'), $errors, ['placeholder' => $defaults['short_name'], 'hint' => 'label under the app icon, up to 14 characters', 'attrs' => ' maxlength="14"']) ?>
         <?= field('tagline', 'Tagline', $val('tagline'), $errors, ['placeholder' => $defaults['tagline'], 'hint' => 'one short line under the name', 'attrs' => ' maxlength="80"']) ?>
         <?= field('support_email', 'Support email', $val('support_email'), $errors, ['type' => 'email', 'placeholder' => 'support@yourdomain.ng', 'hint' => 'shown on the privacy notice and terms']) ?>
@@ -28,6 +29,7 @@ $val = static fn (string $k): string => (string) ($old[$k] ?? $saved[$k] ?? '');
         <div class="pd-head"><h2 id="pv-title"><?= icon('eye', 'h-5 w-5') ?> Right now</h2></div>
         <dl class="pd-dl">
             <div><dt>Name shown</dt><dd><?= e($appName) ?></dd></div>
+            <div><dt>CBT product name</dt><dd><?= e($cbtName) ?></dd></div>
             <div><dt>Short name</dt><dd><?= e($saved['short_name'] ?? $defaults['short_name']) ?></dd></div>
             <div><dt>Tagline</dt><dd><?= e($saved['tagline'] ?? $defaults['tagline']) ?></dd></div>
             <div><dt>Support email</dt><dd><?= e($saved['support_email'] ?? 'not set') ?></dd></div>

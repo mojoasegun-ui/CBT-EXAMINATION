@@ -5,6 +5,16 @@
     const script = document.currentScript;
     const base = script ? script.src.replace(/\/assets\/js\/pwa\.js.*$/, "/") : "/";
 
+    // ---- Background maintenance ping (free hosting has no cron): once a minute per browser, never blocks the page ----------
+    window.addEventListener("load", () => {
+        try {
+            const last = Number(localStorage.getItem("ec-tick") || 0);
+            if (Date.now() - last < 60000) return;
+            localStorage.setItem("ec-tick", String(Date.now()));
+        } catch (e) { /* private mode: still ping */ }
+        window.setTimeout(() => { fetch(`${base}tick`, { cache: "no-store", credentials: "same-origin", keepalive: true }).catch(() => {}); }, 1500);
+    });
+
     // ---- Service worker ---------------------------------------------------------------------
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
         window.addEventListener("load", () => {
@@ -57,7 +67,14 @@
         if (tone === "ok") hideTimer = window.setTimeout(() => { banner.style.transform = "translate(-50%, 140%)"; }, 2600);
     };
     const attach = () => { if (!banner.isConnected) document.body.append(banner); };
-    window.addEventListener("offline", () => { attach(); show("You are offline. We will reconnect automatically.", "off"); });
+    // "No internet" is not the same as "cannot reach this site" (a school server, or this computer). Ask the server before warning.
+    const reachable = async () => {
+        const stop = new AbortController();
+        const timer = window.setTimeout(() => stop.abort(), 4000);
+        try { await fetch(window.location.pathname, { method: "HEAD", cache: "no-store", credentials: "omit", signal: stop.signal }); return true; } catch { return false; } finally { window.clearTimeout(timer); }
+    };
+    const warnIfUnreachable = () => reachable().then((ok) => { if (!ok) { attach(); show("You are offline. We will reconnect automatically.", "off"); } });
+    window.addEventListener("offline", warnIfUnreachable);
     window.addEventListener("online", () => { attach(); show("Back online", "ok"); });
-    if (!navigator.onLine) window.addEventListener("DOMContentLoaded", () => { attach(); show("You are offline. We will reconnect automatically.", "off"); });
+    if (!navigator.onLine) window.addEventListener("DOMContentLoaded", warnIfUnreachable);
 })();

@@ -557,12 +557,24 @@
     });
 
     /* ---- Offline guard: never submit into the void ------------------------------------------------- */
+    // navigator.onLine only says "this device has no internet". The site itself can still be reachable (a school server, or this
+    // computer), so when the browser claims to be offline we ask the server once before refusing.
+    const serverReachable = async (url) => {
+        const stop = new AbortController();
+        const timer = window.setTimeout(() => stop.abort(), 4000);
+        try { await fetch(url, { method: "HEAD", cache: "no-store", credentials: "omit", signal: stop.signal }); return true; } catch { return false; } finally { window.clearTimeout(timer); }
+    };
     document.addEventListener("submit", (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || (form.method || "get").toLowerCase() !== "post" || navigator.onLine) return;
+        if (!(form instanceof HTMLFormElement) || (form.method || "get").toLowerCase() !== "post" || navigator.onLine || form.dataset.reachable === "1") return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        toast("You are offline. Your entries are kept on this page; submit again when your connection is back.");
+        const submitter = event.submitter;
+        serverReachable(form.action || window.location.href).then((ok) => {
+            if (!ok) { toast("You are offline. Your entries are kept on this page; submit again when your connection is back."); return; }
+            form.dataset.reachable = "1";
+            try { form.requestSubmit(submitter instanceof HTMLElement ? submitter : undefined); } catch { form.submit(); }
+        });
     }, true);
 
     /* ---- Question live preview (mirrors the server's rich_text()) ------------------------------ */

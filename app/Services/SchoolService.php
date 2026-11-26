@@ -105,8 +105,9 @@ final class SchoolService
                 'name' => trim((string) $input['admin_name']),
                 'email' => $adminEmail,
                 'phone' => trim((string) ($input['admin_phone'] ?? '')) ?: null,
-                'password_hash' => PasswordPolicy::hash($temporary),
-                'must_change_password' => 1,
+                // A self-service sign-up brings the password the person chose (already hashed); the Owner Console issues a temporary one.
+                'password_hash' => (string) ($input['admin_password_hash'] ?? '') !== '' ? (string) $input['admin_password_hash'] : PasswordPolicy::hash($temporary),
+                'must_change_password' => (string) ($input['admin_password_hash'] ?? '') !== '' ? 0 : 1,
             ]);
             // Day-one structure: calendar, departments, JSS/SS classes, subjects, grading.
             $this->setup?->seedDefaults($schoolId);
@@ -115,7 +116,7 @@ final class SchoolService
             return $schoolId;
         });
 
-        return ['school_id' => $schoolId, 'admin_email' => $adminEmail, 'temporary_password' => $temporary];
+        return ['school_id' => $schoolId, 'admin_email' => $adminEmail, 'temporary_password' => (string) ($input['admin_password_hash'] ?? '') !== '' ? '' : $temporary];
     }
 
     /** @param array<string, mixed> $input validated input */

@@ -8,10 +8,13 @@ use ExamCore\Core\Model;
 /** Product name and contact details the platform owner can change without touching files. */
 final class PlatformSettings extends Model
 {
-    public const DEFAULT_NAME = 'ExamCore CBT';
-    public const DEFAULT_SHORT = 'ExamCore';
-    public const DEFAULT_TAGLINE = 'Learn · Practice · Excel';
-    public const KEYS = ['product_name', 'short_name', 'tagline', 'support_email'];
+    /** The platform: school management, sign-up, sign-in and emails. */
+    public const DEFAULT_NAME = 'Aremu Systems';
+    public const DEFAULT_SHORT = 'Aremu';
+    public const DEFAULT_TAGLINE = 'Innovative Learning. Greater Future.';
+    /** One product inside the platform: free practice exams and the exam room. */
+    public const DEFAULT_CBT = 'ExamCore CBT';
+    public const KEYS = ['product_name', 'short_name', 'tagline', 'support_email', 'cbt_name'];
 
     /** @return array<string,string> only the keys that have been set */
     public function all(): array
@@ -41,6 +44,11 @@ final class PlatformSettings extends Model
             $errors['product_name'] = 'Use 2 to 40 letters, numbers or spaces (you may also use . & \' -).';
         }
         $clean['product_name'] = $name;
+        $cbt = $text('cbt_name');
+        if ($cbt !== '' && (mb_strlen($cbt) > 40 || mb_strlen($cbt) < 2 || preg_match('/^[\p{L}\p{N} .&\'\-]+$/u', $cbt) !== 1)) {
+            $errors['cbt_name'] = 'Use 2 to 40 letters, numbers or spaces, or leave it empty.';
+        }
+        $clean['cbt_name'] = $cbt;
         $short = $text('short_name');
         if ($short !== '' && (mb_strlen($short) > 14 || preg_match('/^[\p{L}\p{N} .&\'\-]+$/u', $short) !== 1)) {
             $errors['short_name'] = 'Use up to 14 letters, numbers or spaces. This is the label under the app icon.';

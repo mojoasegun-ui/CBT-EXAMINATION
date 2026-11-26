@@ -35,9 +35,13 @@ final class ApiController extends Controller
             return Response::json(['error' => 'Exam type is unavailable.'], 404);
         }
 
+        $cache = new \ExamCore\Core\FileCache(dirname(__DIR__, 2) . '/storage/cache');
+        $headers = ['Cache-Control' => 'public, max-age=120'];
+        $typeId = (int) $examType['id'];
         $subjectSlug = $request->query('subject');
         if ($subjectSlug === null || $subjectSlug === '') {
-            return Response::json(['subjects' => $this->examService->listSubjects((int) $examType['id']), 'exams' => []]);
+            $subjects = $cache->remember('catalog-subjects-' . $typeId, 600, fn (): array => $this->examService->listSubjects($typeId));
+            return Response::json(['subjects' => $subjects, 'exams' => []], 200, $headers);
         }
         if (!is_string($subjectSlug) || !preg_match('/^[a-z0-9-]{1,60}$/', $subjectSlug)) {
             return Response::json(['error' => 'Choose a subject.'], 422);
@@ -47,9 +51,10 @@ final class ApiController extends Controller
             return Response::json(['error' => 'Subject is unavailable.'], 404);
         }
 
+        $subjectId = (int) $subject['id'];
         return Response::json([
-            'subjects' => $this->examService->listSubjects((int) $examType['id']),
-            'exams' => $this->examService->listExams((int) $examType['id'], (int) $subject['id']),
-        ]);
+            'subjects' => [],
+            'exams' => $cache->remember('catalog-exams-' . $typeId . '-' . $subjectId, 600, fn (): array => $this->examService->listExams($typeId, $subjectId)),
+        ], 200, $headers);
     }
 }

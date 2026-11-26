@@ -8,7 +8,7 @@ use ExamCore\Core\Mail\Mailer;
 /** Composes platform emails. Delivery and retries are handled by Mailer and the job queue. */
 final class EmailService
 {
-    public function __construct(private readonly Mailer $mailer, private readonly string $appName, private readonly float $passMarkPercent = 50.0)
+    public function __construct(private readonly Mailer $mailer, private readonly string $appName, private readonly float $passMarkPercent = 50.0, private readonly string $cbtName = '')
     {
     }
 
@@ -59,7 +59,7 @@ final class EmailService
         $review = $items === []
             ? '<p style="margin:0;color:#047857;font-weight:700;">Perfect score: every question correct. Excellent work!</p>'
             : '<ul style="margin:0;padding-left:20px;color:#334155;line-height:1.6;">' . implode('', $items) . '</ul>';
-        $safeApp = e($this->appName);
+        $safeApp = e($this->cbtName !== '' ? $this->cbtName : $this->appName);
         $safeStudent = e($student);
         $safeTitle = e($examTitle);
         $scoreText = e(rtrim(rtrim(number_format($score, 2), '0'), '.') . ' / ' . rtrim(rtrim(number_format($total, 2), '0'), '.'));
@@ -89,7 +89,7 @@ final class EmailService
 HTML;
 
         $text = "Hello {$student},\n\nYour result for {$examTitle}: {$percent}% ({$statusText}).\n"
-            . "{$correct} correct, {$wrong} wrong, {$unanswered} unanswered.\n\n— {$this->appName}";
+            . "{$correct} correct, {$wrong} wrong, {$unanswered} unanswered.\n\n— " . ($this->cbtName !== '' ? $this->cbtName : $this->appName);
 
         $this->mailer->send($email, $student, 'Your result: ' . $examTitle, $html, $text);
     }
@@ -134,5 +134,36 @@ HTML;
 </body></html>
 HTML;
         $this->mailer->send($to, $name, 'Reset your ' . $this->appName . ' password', $html, "Hello,\n\nUse this link to choose a new password (works once, expires in one hour):\n\n" . $plain . "\nIf you did not ask for this, ignore this email.\n\n" . $this->appName);
+    }
+
+    /** The "confirm your school" email sent when someone uses Get started. */
+    public function sendSchoolVerification(string $to, string $name, string $schoolName, string $url): void
+    {
+        if (!$this->mailer->enabled() || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+            return;
+        }
+        $app = e($this->appName);
+        $hello = e(explode(' ', trim($name))[0] ?: 'there');
+        $school = e($schoolName);
+        $link = e($url);
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Confirm your school</title></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+  <div style="max-width:560px;margin:28px auto;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.10);">
+    <div style="background:linear-gradient(135deg,#1e3a8a,#1e40af 55%,#2563eb);padding:26px 30px;color:#ffffff;">
+      <div style="font-size:19px;font-weight:700;">{$app}</div>
+      <h1 style="margin:18px 0 4px;font-size:24px;line-height:1.25;">Confirm {$school}</h1>
+    </div>
+    <div style="padding:28px 30px;">
+      <p style="margin:0 0 14px;font-size:16px;line-height:1.7;color:#334155;">Hello {$hello}, one tap and your school is ready. Your free trial starts when you confirm.</p>
+      <div style="margin:22px 0;"><a href="{$link}" style="display:inline-block;background:#1e40af;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:12px;">Confirm my school</a></div>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#64748b;">This link works once and expires in 24 hours. If you did not start this, ignore this email and nothing will be created.</p>
+    </div>
+    <div style="padding:16px 30px;border-top:1px solid #e2e8f0;background:#f8fafc;color:#64748b;font-size:12px;text-align:center;">Sent by {$app}.</div>
+  </div>
+</body></html>
+HTML;
+        $this->mailer->send($to, $name, 'Confirm your school on ' . $this->appName, $html, "Hello,\n\nConfirm your school ({$schoolName}) here (works once, expires in 24 hours):\n\n{$url}\n\nIf you did not start this, ignore this email and nothing will be created.");
     }
 }

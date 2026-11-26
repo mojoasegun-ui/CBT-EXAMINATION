@@ -49,6 +49,12 @@ return static function (Router $router, Container $container): void {
     $router->get('/login/choose', [AuthController::class, 'chooseForm']);
     $router->get('/privacy', [LegalController::class, 'privacy']);
     $router->get('/terms', [LegalController::class, 'terms']);
+    $router->get('/get-started', [\ExamCore\Controllers\RegistrationController::class, 'form'], name: 'get-started');
+    $router->post('/get-started', [\ExamCore\Controllers\RegistrationController::class, 'submit']);
+    $router->post('/get-started/resend', [\ExamCore\Controllers\RegistrationController::class, 'resend']);
+    $router->get('/get-started/sent', [\ExamCore\Controllers\RegistrationController::class, 'sent']);
+    $router->get('/get-started/confirm/{token}', [\ExamCore\Controllers\RegistrationController::class, 'confirmForm']);
+    $router->post('/get-started/confirm/{token}', [\ExamCore\Controllers\RegistrationController::class, 'confirm']);
     $router->get('/forgot-password', [PasswordResetController::class, 'forgotForm']);
     $router->post('/forgot-password', [PasswordResetController::class, 'forgotSend']);
     $router->get('/reset-password/{token}', [PasswordResetController::class, 'resetForm']);
@@ -84,6 +90,7 @@ return static function (Router $router, Container $container): void {
         $router->post('/bank/{id}/delete', [BankController::class, 'delete']);
     };
     $router->group(['prefix' => '/console', 'middleware' => [$owner]], static function (Router $router) use ($bankRoutes): void {
+        $router->post('/bank/practice/refresh', [BankController::class, 'practiceRefresh']);
         $bankRoutes($router);
         $router->get('/', [ConsoleController::class, 'dashboard'], name: 'console.dashboard');
         $router->get('/schools', [SchoolController::class, 'index'], name: 'console.schools');
@@ -176,6 +183,11 @@ return static function (Router $router, Container $container): void {
             $router->get('/academic', [AcademicController::class, 'calendar']);
             $router->post('/academic/sessions', [AcademicController::class, 'createSession']);
             $router->post('/academic/terms/{id}/current', [AcademicController::class, 'setCurrentTerm']);
+            $router->post('/academic/terms/{id}/close', [AcademicController::class, 'closeTerm']);
+            $router->get('/academic/rollover', [AcademicController::class, 'rolloverForm']);
+            $router->post('/academic/rollover', [AcademicController::class, 'rollover']);
+            $router->post('/academic/holidays', [AcademicController::class, 'addHoliday']);
+            $router->post('/academic/holidays/{id}/delete', [AcademicController::class, 'deleteHoliday']);
             $router->post('/academic/terms/{id}', [AcademicController::class, 'updateTerm']);
             $router->get('/departments', [AcademicController::class, 'departments']);
             $router->post('/departments', [AcademicController::class, 'storeDepartment']);
@@ -187,8 +199,13 @@ return static function (Router $router, Container $container): void {
 
             $router->get('/classes', [ClassController::class, 'index']);
             $router->post('/classes', [ClassController::class, 'store']);
-            $router->get('/classes/promote', [ClassController::class, 'promoteForm']);
-            $router->post('/classes/promote', [ClassController::class, 'promote']);
+            $router->get('/modules/{key}', [\ExamCore\Controllers\School\ModuleController::class, 'show']);
+            $router->get('/promotion', [\ExamCore\Controllers\School\PromotionController::class, 'index']);
+            $router->post('/promotion/apply', [\ExamCore\Controllers\School\PromotionController::class, 'apply']);
+            $router->post('/promotion/undo', [\ExamCore\Controllers\School\PromotionController::class, 'undo']);
+            $router->get('/promotion/{id}', [\ExamCore\Controllers\School\PromotionController::class, 'classForm']);
+            $router->post('/promotion/{id}', [\ExamCore\Controllers\School\PromotionController::class, 'save']);
+            $router->get('/classes/promote', static fn () => \ExamCore\Core\Response::redirect(url('/school/promotion'), 301));
             $router->get('/classes/{id}', [ClassController::class, 'show']);
             $router->post('/classes/{id}', [ClassController::class, 'update']);
             $router->post('/classes/{id}/subjects', [ClassController::class, 'subjects']);

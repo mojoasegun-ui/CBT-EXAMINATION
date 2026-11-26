@@ -56,7 +56,7 @@ final class ExamController extends SchoolController
     {
         $start = (new DateTimeImmutable('tomorrow 09:00'));
         return $this->page($request, 'school/exams/form', $this->base('New exam') + $this->formData() + ['exam' => [
-            'title' => '', 'type' => 'test', 'starts_at' => $start->format('Y-m-d\TH:i'), 'ends_at' => $start->modify('+2 hours')->format('Y-m-d\TH:i'),
+            'title' => '', 'type' => 'test', 'starts_at' => $start->format('Y-m-d\TH:i'), 'ends_at' => $start->modify('+70 minutes')->format('Y-m-d\TH:i'),
             'duration_minutes' => 40, 'instructions' => "Answer all questions.\nYour answers save automatically.\nThe exam submits itself when time runs out.", 'settings' => SchoolExam::DEFAULT_SETTINGS,
             'papers' => [], 'class_ids' => [], 'id' => null,
         ]]);
@@ -120,13 +120,12 @@ final class ExamController extends SchoolController
         $id = (int) $exam['id'];
         switch ((string) $request->input('action')) {
             case 'publish':
-                $failed = array_filter($this->readiness($exam), static fn (array $c): bool => !$c['ok']);
-                if ($failed !== []) {
+                if (!$this->calendar->isOpen($this->schoolId(), isset($exam['term_id']) ? (int) $exam['term_id'] : null)) {
+                    return $this->redirectTo('/school/exams/' . $id, 'This exam belongs to a closed term. Reopen the term under Academic year to publish it.', 'error');
+                }
+                if (!$this->publish($exam)) {
                     return $this->redirectTo('/school/exams/' . $id, 'Fix the items marked in red before publishing.', 'error');
                 }
-                $this->exams->setStatus($this->schoolId(), $id, 'published');
-                $this->notifyClasses($exam, 'exam', 'New exam: ' . $exam['title'], 'Opens ' . gmdate('D j M, g:ia', strtotime((string) $exam['starts_at'] . ' UTC') + 3600) . ' (WAT). Tap to see details.', '/student/exams/' . $id);
-                $this->audit->record('exam.published', 'Published “' . $exam['title'] . '”', 'exam', $id, schoolId: $this->schoolId());
                 return $this->redirectTo('/school/exams/' . $id, 'Published. Students in the selected classes can now see it.');
             case 'unpublish':
                 if ($this->state($exam) !== 'upcoming') {
@@ -179,7 +178,13 @@ final class ExamController extends SchoolController
             }
         }
         $this->exams->setFixedQuestions((int) $paper['id'], $ids);
-        return $this->redirectTo('/school/exams/' . $exam['id'], count($ids) . ' question(s) chosen for ' . $paper['subject'] . '.');
+        $message = count($ids) . ' question(s) chosen for ' . $paper['subject'] . '.';
+        foreach ($this->exams->find($this->schoolId(), (int) $exam['id'])['papers'] ?? [] as $next) {
+            if ((int) $next['id'] !== (int) $paper['id'] && $next['mode'] === 'fixed' && (int) $next['fixed_count'] < (int) $next['question_count']) {
+                return $this->redirectTo('/school/exams/' . $exam['id'] . '/papers/' . $next['id'] . '/questions', $message . ' Next: ' . $next['subject'] . '.');
+            }
+        }
+        return $this->redirectTo('/school/exams/' . $exam['id'], $message);
     }
 
     // ---- Internals -----------------------------------------------------------------------------
@@ -187,6 +192,10 @@ final class ExamController extends SchoolController
     private function persist(Request $request, ?int $id): Response
     {
         $in = $this->input($request);
+        $currentTermId = $this->calendar->current($this->schoolId())['term']['id'] ?? null;
+        if (!$this->calendar->isOpen($this->schoolId(), $currentTermId !== null ? (int) $currentTermId : null)) {
+            return $this->backWithErrors($id === null ? '/school/exams/create' : '/school/exams/' . $id . '/edit', ['title' => 'The current term is closed. Start the next term under Academic year before setting new exams.'], $in);
+        }
         $errors = [];
         $title = mb_substr(trim((string) ($in['title'] ?? '')), 0, 160);
         if (mb_strlen($title) < 3) {
@@ -264,7 +273,32 @@ final class ExamController extends SchoolController
             'starts_at' => $starts, 'ends_at' => $ends, 'duration_minutes' => $duration, 'instructions' => mb_substr(trim((string) ($in['instructions'] ?? '')), 0, 3000) ?: null, 'settings' => $settings,
         ], array_values($papers), $classIds);
         $this->audit->record('exam.saved', 'Saved exam “' . $title . '”', 'exam', $id, schoolId: $this->schoolId());
-        return $this->redirectTo('/school/exams/' . $id, 'Saved as a draft. Check readiness, then publish.');
+        $saved = $this->exams->find($this->schoolId(), $id);
+        // Hand-picked papers: go straight to choosing the questions, one paper at a time.
+        foreach ($saved['papers'] ?? [] as $paper) {
+            if ($paper['mode'] === 'fixed' && (int) $paper['fixed_count'] < (int) $paper['question_count']) {
+                return $this->redirectTo('/school/exams/' . $id . '/papers/' . $paper['id'] . '/questions', 'Saved. Now tick the ' . $paper['subject'] . ' questions for this exam.');
+            }
+        }
+        if (($in['publish_now'] ?? '') === '1' && $saved !== null) {
+            return $this->publish($saved)
+                ? $this->redirectTo('/school/exams/' . $id, 'Published. Students in the selected classes can now see it.')
+                : $this->redirectTo('/school/exams/' . $id, 'Saved as a draft, but not published yet: fix the items marked in red, then press Publish.', 'warning');
+        }
+        return $this->redirectTo('/school/exams/' . $id, 'Saved as a draft. Students cannot see it until you press Publish.');
+    }
+
+    /** Publish when every readiness check passes. */
+    private function publish(array $exam): bool
+    {
+        if (array_filter($this->readiness($exam), static fn (array $c): bool => !$c['ok']) !== []) {
+            return false;
+        }
+        $id = (int) $exam['id'];
+        $this->exams->setStatus($this->schoolId(), $id, 'published');
+        $this->notifyClasses($exam, 'exam', 'New exam: ' . $exam['title'], 'Opens ' . gmdate('D j M, g:ia', strtotime((string) $exam['starts_at'] . ' UTC') + 3600) . ' (WAT). Tap to see details.', '/student/exams/' . $id);
+        $this->audit->record('exam.published', 'Published “' . $exam['title'] . '”', 'exam', $id, schoolId: $this->schoolId());
+        return true;
     }
 
     /** @return list<array{label: string, ok: bool, detail: string}> */
@@ -307,7 +341,9 @@ final class ExamController extends SchoolController
     private function formData(): array
     {
         return ['classOptions' => $this->allowedClasses(), 'subjectNames' => array_column($this->subjects->all($this->schoolId(), true), 'name'),
-            'bankHealth' => array_column($this->bank->health($this->schoolId()), 'published', 'subject')];
+            'bankHealth' => array_column($this->bank->health($this->schoolId()), 'published', 'subject'),
+            'topicCounts' => $this->bank->publishedTopics($this->schoolId()),
+            'platformBank' => $this->service(\ExamCore\Core\TenantContext::class)->hasFeature('global_question_bank')];
     }
 
     /** @return list<array<string, mixed>> admins: every class; teachers: classes they teach or form-teach */

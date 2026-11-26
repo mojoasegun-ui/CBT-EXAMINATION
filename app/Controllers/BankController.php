@@ -16,6 +16,7 @@ use ExamCore\Core\View;
 use ExamCore\Models\BankQuestion;
 use ExamCore\Models\SchoolSubject;
 use ExamCore\Models\User;
+use ExamCore\Services\PracticeSetService;
 use ExamCore\Services\QuestionBankService;
 use RuntimeException;
 
@@ -48,6 +49,7 @@ final class BankController extends PortalController
             'rows' => $result['rows'], 'total' => $result['total'], 'pageNumber' => $page, 'perPage' => 25, 'filters' => $f,
             'health' => $this->bank->health($schoolId), 'subjectList' => $this->subjectList($schoolId),
             'inReview' => $this->bank->countByStatus($schoolId, 'review'),
+            'practice' => $schoolId === null ? $this->service(PracticeSetService::class)->stats() : null,
         ]);
     }
 
@@ -72,7 +74,7 @@ final class BankController extends PortalController
         $id = $this->service->create($schoolId, (int) $this->guard->id(), $check['data'], $status);
         $this->handleImage($request, $schoolId, $id, null);
         $next = $request->input('after') === 'another' ? '/' . $area . '/bank/create?subject=' . rawurlencode($check['data']['subject']) . '&topic=' . rawurlencode((string) $check['data']['topic']) : '/' . $area . '/bank/' . $id;
-        return $this->redirectTo($next, ['draft' => 'Saved as a draft.', 'review' => 'Saved and sent for review.', 'published' => 'Saved and published.'][$status]);
+        return $this->redirectTo($next, trim(['draft' => 'Saved as a draft.', 'review' => 'Saved and sent for review.', 'published' => 'Saved and published.'][$status] . ' ' . $this->toPractice($schoolId, $id)));
     }
 
     public function edit(Request $request, array $parameters): Response
@@ -102,7 +104,7 @@ final class BankController extends PortalController
         // Editing a published question as a non-reviewer is blocked above; reviewers keep it published.
         $this->bank->update($schoolId, (int) $question['id'], $check['data']);
         $this->handleImage($request, $schoolId, (int) $question['id'], $question['image_path']);
-        return $this->redirectTo('/' . $area . '/bank/' . $question['id'], 'Question saved.');
+        return $this->redirectTo('/' . $area . '/bank/' . $question['id'], trim('Question saved. ' . $this->toPractice($schoolId, (int) $question['id'])));
     }
 
     public function transition(Request $request, array $parameters): Response
@@ -118,6 +120,7 @@ final class BankController extends PortalController
         } catch (RuntimeException $exception) {
             return $this->redirectTo('/' . $area . '/bank/' . $question['id'], $exception->getMessage(), 'error');
         }
+        $message = trim($message . ' ' . $this->toPractice($schoolId, (int) $question['id']));
         $back = (string) $request->input('back', '');
         return $this->redirectTo($back === 'review' ? '/' . $area . '/bank?status=review' : '/' . $area . '/bank/' . $question['id'], $message);
     }
@@ -221,6 +224,35 @@ final class BankController extends PortalController
             $copied++;
         }
         return $this->redirectTo('/school/bank/platform', sprintf('Copied %d question(s) into your bank as drafts%s.', $copied, $skipped ? ', skipped ' . $skipped . ' (already copied or subject not offered)' : ''));
+    }
+    /** Console: make practice sets for every subject that has enough published platform questions. */
+    public function practiceRefresh(Request $request): Response
+    {
+        [$schoolId] = $this->scope($request);
+        if ($schoolId !== null) {
+            throw HttpException::forbidden();
+        }
+        @set_time_limit(120);
+        $made = $this->service(PracticeSetService::class)->build();
+        return $this->redirectTo('/console/bank', $made > 0 ? "Public practice updated: {$made} new practice set(s) are live." : 'Public practice is up to date. Subjects need at least 15 published A–D questions to get practice sets.');
+    }
+
+    /** Platform bank only: a published question tagged WAEC/NECO/JAMB + year goes straight into that public practice set. */
+    private function toPractice(?int $schoolId, int $id): string
+    {
+        if ($schoolId !== null) {
+            return '';
+        }
+        $question = $this->bank->find(null, $id);
+        if ($question === null || $question['status'] !== 'published') {
+            return '';
+        }
+        try {
+            return $this->service(PracticeSetService::class)->place($question)['message'];
+        } catch (\Throwable $e) {
+            $this->service(\ExamCore\Core\Logger::class)->log('error', 'Public practice placement failed.', ['id' => $id, 'message' => $e->getMessage()]);
+            return 'It could not be added to public practice right now; press “Update public practice” later.';
+        }
     }
 
     // ---- Helpers --------------------------------------------------------------------------------

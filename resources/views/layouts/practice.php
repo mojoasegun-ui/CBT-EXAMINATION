@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+$appName = $cbtName ?? $appName; // the Practice Centre is the CBT product
 /** Practice Centre shell: platform design, for visitors and signed-in students. @var string $content @var string $title @var array|null $user @var string $currentPath */
 $brandColor = null;
 $student = ($user['role'] ?? '') === 'student';

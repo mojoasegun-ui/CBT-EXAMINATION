@@ -17,15 +17,16 @@ final class Exam extends Model
              FROM ' . $this->table('exams') . ' e
              INNER JOIN ' . $this->table('exam_types') . ' t ON t.id = e.exam_type_id AND t.is_active = 1
              INNER JOIN ' . $this->table('subjects') . ' s ON s.id = e.subject_id AND s.is_active = 1
-             WHERE e.exam_type_id = :exam_type_id AND e.subject_id = :subject_id AND e.is_active = 1
-             AND (
-                 SELECT COUNT(*)
+             INNER JOIN (
+                 SELECT q.exam_id, COUNT(*) AS n
                  FROM ' . $this->table('questions') . ' q
-                 WHERE q.exam_id = e.id
-             ) = e.total_questions
+                 INNER JOIN ' . $this->table('exams') . ' ex ON ex.id = q.exam_id AND ex.exam_type_id = :exam_type_id_2 AND ex.subject_id = :subject_id_2
+                 GROUP BY q.exam_id
+             ) qc ON qc.exam_id = e.id AND qc.n = e.total_questions
+             WHERE e.exam_type_id = :exam_type_id AND e.subject_id = :subject_id AND e.is_active = 1
              ORDER BY e.year DESC, e.id DESC'
         );
-        $statement->execute(['exam_type_id' => $examTypeId, 'subject_id' => $subjectId]);
+        $statement->execute(['exam_type_id' => $examTypeId, 'subject_id' => $subjectId, 'exam_type_id_2' => $examTypeId, 'subject_id_2' => $subjectId]);
         return $statement->fetchAll();
     }
 

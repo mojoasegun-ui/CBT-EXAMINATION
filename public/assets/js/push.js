@@ -45,6 +45,12 @@
     const sync = async () => {
         const reg = await navigator.serviceWorker.ready;
         let sub = await reg.pushManager.getSubscription();
+        if (sub) {
+            const had = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+            const now = toKey(key);
+            const same = had && had.length === now.length && had.every((b, i) => b === now[i]);
+            if (!same) { try { await sub.unsubscribe(); } catch (e) { /* ignore */ } sub = null; }
+        }
         if (!sub && Notification.permission === "granted") {
             sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(key) });
         }

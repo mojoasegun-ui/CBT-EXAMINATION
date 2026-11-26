@@ -25,14 +25,7 @@ $nav = match (true) {
         'Practice' => [['/practice', 'sparkles', 'Practice Centre'], ['/practice/progress', 'activity', 'My practice progress']],
         'Account' => [['/student/account/password', 'key', 'Password']],
     ],
-    ($user['role'] ?? '') === 'school_admin' => [
-        'Overview' => [['/school', 'dashboard', 'Dashboard'], ['/school/announcements', 'bell', 'Announcements']],
-        'People' => [['/school/students', 'graduation', 'Students'], ['/school/records', 'list-checks', 'Records & history'], ['/school/teachers', 'users', 'Teachers & staff']],
-        'Academics' => [['/school/classes', 'school', 'Classes'], ['/school/subjects', 'book', 'Subjects'], ['/school/departments', 'layers', 'Departments'], ['/school/academic', 'calendar', 'Academic year'], ['/school/grading', 'sliders', 'Grading scale']],
-        'Exams' => $soonExams,
-        'School' => [['/school/settings', 'palette', 'Profile & branding'], ['/school/flyer', 'sparkles', 'Flyer & QR'], ['/school/activity', 'list-checks', 'Activity log']],
-        'Account' => [['/school/account/password', 'key', 'Password'], ['/school/account/two-factor', 'shield', 'Two-step verification']],
-    ],
+    ($user['role'] ?? '') === 'school_admin' => \ExamCore\Support\ModuleCatalog::adminNav(),
     default => [
         'Overview' => [['/school', 'dashboard', 'Dashboard'], ['/school/announcements', 'bell', 'Announcements'], ['/school/my-classes', 'school', 'My classes'], ['/school/records', 'list-checks', 'Records & history']],
         'Exams' => $soonExams,
@@ -93,7 +86,9 @@ $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
                 <ul class="space-y-1">
                     <?php foreach ($items as $item): [$href, $iconName, $label] = $item; $soon = $item[3] ?? false; ?>
                         <li>
-                            <?php if ($soon): ?>
+                            <?php if ($soon && str_starts_with($href, '/school/modules/')): ?>
+                                <a href="<?= e(url($href)) ?>" class="nav-link" <?= $isActive($href) ? 'aria-current="page"' : '' ?>><?= icon($iconName) ?><span class="flex-1"><?= e($label) ?></span><span class="rounded-full bg-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-subtle ring-1 ring-line">Soon</span></a>
+                            <?php elseif ($soon): ?>
                                 <span class="nav-link cursor-default opacity-60 hover:bg-transparent hover:text-muted"><?= icon($iconName) ?><span class="flex-1"><?= e($label) ?></span><span class="rounded-full bg-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-subtle ring-1 ring-line">Soon</span></span>
                             <?php else: ?>
                                 <a href="<?= e(url($href)) ?>" class="nav-link" <?= $isActive($href) ? 'aria-current="page"' : '' ?>><?= icon($iconName) ?><span><?= e($label) ?></span></a>

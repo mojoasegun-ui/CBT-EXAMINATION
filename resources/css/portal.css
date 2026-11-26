@@ -776,3 +776,107 @@ img, svg, video, canvas { max-width: 100%; }
 .legal a{color:#1d4ed8;text-decoration:underline}
 .legal-meta{margin-top:.4rem;font-size:.8rem;color:#64748b}
 .si-foot a{text-decoration:underline}
+
+/* Get started (school sign-up) */
+.si-field select{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:1rem;color:#0f172a;height:3.2rem}
+.si-field .si-eye{display:grid;place-items:center;width:2.4rem;height:2.4rem;color:#64748b;border-radius:.6rem}
+.si-field .si-eye:hover{color:#0f172a}
+.si-two{display:grid;gap:.75rem}
+@media (min-width:640px){.si-two{grid-template-columns:1fr 1fr}}
+.si-err{margin:.3rem .35rem 0;font-size:.8rem;font-weight:600;color:#be123c}
+.si-hint{margin:.3rem .35rem 0;font-size:.78rem;color:#64748b}
+.si-check{display:flex;align-items:flex-start;gap:.6rem;font-size:.88rem;line-height:1.5;color:#334155}
+.si-check input{margin-top:.2rem;height:1.1rem;width:1.1rem;flex:none;accent-color:#1e40af}
+.si-check a{color:#1e40af;font-weight:600;text-decoration:underline}
+.si-check.is-error{color:#be123c}
+.si-hp{position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+
+/* Question form: the "Correct" tag shows only on the option whose letter is ticked. */
+.qf-correct { display: none; }
+.qf-option:has(input[type="radio"]:checked) .qf-correct { display: inline-block; }
+
+/* ---- Exam wizard (school/exams/form.php + exam-wizard.js) ---------------------------------- */
+.ew-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.4rem;list-style:none;margin-left:0;padding:0}
+.ew-step{display:flex;width:100%;flex-direction:column;align-items:center;gap:.35rem;border-radius:1rem;padding:.55rem .25rem;text-align:center;color:rgb(var(--muted));transition:background .15s}
+.ew-step:hover{background:rgb(var(--soft))}
+.ew-step__num{display:grid;height:2rem;width:2rem;place-items:center;border-radius:999px;border:2px solid rgb(var(--line));background:rgb(var(--card));font-weight:700;font-size:.85rem}
+.ew-step__label{font-size:.72rem;font-weight:600;line-height:1.2}
+.ew-step[aria-current="step"]{color:rgb(var(--ink))}
+.ew-step[aria-current="step"] .ew-step__num{border-color:rgb(var(--brand));background:rgb(var(--brand));color:#fff}
+.ew-step.is-done .ew-step__num{border-color:rgb(16 185 129);background:rgb(16 185 129 / .12);color:rgb(4 120 87)}
+@media (min-width:640px){.ew-step{flex-direction:row;justify-content:center;gap:.6rem;padding:.7rem}.ew-step__label{font-size:.85rem}}
+.ew-title{display:flex;align-items:center;gap:.7rem;font-size:1.2rem;font-weight:600;color:rgb(var(--ink));line-height:1.3}
+.ew-title>span{display:grid;height:1.9rem;width:1.9rem;flex:none;place-items:center;border-radius:999px;background:rgb(var(--brand));color:#fff;font-size:.85rem;font-weight:700}
+.js-wizard .ew-panel{display:none}
+.js-wizard .ew-panel.is-active{display:block;animation:ew-in .25s ease both}
+@keyframes ew-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.ew-panel+.ew-panel{margin-top:1rem}
+.js-wizard .ew-panel+.ew-panel{margin-top:0}
+.ew-chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.ew-chip{position:relative;cursor:pointer}
+.ew-chip input{position:absolute;opacity:0;pointer-events:none}
+.ew-chip span{display:inline-flex;align-items:center;gap:.35rem;min-height:2.5rem;border-radius:999px;border:1.5px solid rgb(var(--line));background:rgb(var(--card));padding:.4rem .95rem;font-size:.875rem;font-weight:600;color:rgb(var(--muted));transition:all .15s}
+.ew-chip input:checked+span{border-color:rgb(var(--brand));background:rgb(var(--brand) / .1);color:rgb(var(--brand))}
+.ew-chip input:focus-visible+span{outline:2px solid rgb(var(--brand) / .5);outline-offset:2px}
+.ew-chip small{font-weight:500;opacity:.75}
+.ew-class{display:flex;align-items:center;gap:.6rem;cursor:pointer;border-radius:1rem;border:1.5px solid rgb(var(--line));padding:.65rem .75rem;transition:all .15s;min-width:0}
+.ew-class:has(:checked){border-color:rgb(var(--brand) / .6);background:rgb(var(--brand) / .06)}
+.ew-card{display:flex;align-items:flex-start;gap:.8rem;cursor:pointer;border-radius:1.1rem;border:1.5px solid rgb(var(--line));padding:1rem;transition:all .15s}
+.ew-card input{margin-top:.2rem;height:1.1rem;width:1.1rem;flex:none;accent-color:rgb(var(--brand))}
+.ew-card b{display:block;color:rgb(var(--ink));font-size:.95rem}
+.ew-card small{display:block;margin-top:.2rem;color:rgb(var(--muted));font-size:.8rem;line-height:1.45}
+.ew-card:has(:checked){border-color:rgb(var(--brand));background:rgb(var(--brand) / .06);box-shadow:0 0 0 3px rgb(var(--brand) / .1)}
+.ew-card--sm{padding:.8rem}
+.ew-card__icon{display:grid;height:2.4rem;width:2.4rem;flex:none;place-items:center;border-radius:.8rem;background:rgb(var(--soft));color:rgb(var(--brand))}
+.ew-card__icon svg{height:1.2rem;width:1.2rem}
+.ew-stepper{display:flex;align-items:stretch;max-width:12rem;border-radius:.9rem;border:1.5px solid rgb(var(--line));overflow:hidden;background:rgb(var(--card))}
+.ew-stepper button{width:3rem;flex:none;font-size:1.3rem;font-weight:700;color:rgb(var(--brand))}
+.ew-stepper button:hover{background:rgb(var(--soft))}
+.ew-stepper .input{border:0;border-radius:0;text-align:center;font-weight:700;box-shadow:none;-moz-appearance:textfield}
+.ew-stepper .input::-webkit-inner-spin-button{-webkit-appearance:none}
+.ew-bank{border-radius:1rem;font-size:.875rem;line-height:1.5}
+.ew-bank:empty{display:none}
+.ew-bank.is-ok{background:rgb(16 185 129 / .08);color:rgb(4 120 87);padding:.75rem 1rem}
+.ew-bank.is-warn{background:rgb(245 158 11 / .1);color:rgb(146 64 14);padding:.75rem 1rem}
+.ew-bank.is-bad{background:rgb(239 68 68 / .08);color:rgb(185 28 28);padding:.75rem 1rem}
+.ew-bank__actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.ew-bank__actions a{display:inline-flex;align-items:center;border-radius:999px;background:rgb(var(--card));padding:.35rem .8rem;font-weight:700;box-shadow:0 1px 2px rgb(15 23 42 / .08)}
+.ew-pill{min-height:2.5rem;border-radius:999px;border:1.5px solid rgb(var(--line));background:rgb(var(--card));padding:.35rem .9rem;font-size:.875rem;font-weight:600;color:rgb(var(--muted))}
+.ew-pill.is-on{border-color:rgb(var(--brand));background:rgb(var(--brand) / .1);color:rgb(var(--brand))}
+.ew-summary{border-radius:1rem;background:rgb(var(--brand) / .07);padding:.9rem 1rem;font-size:.95rem;line-height:1.55;color:rgb(var(--ink))}
+.ew-summary:empty{display:none}
+.ew-summary.is-bad{background:rgb(239 68 68 / .08);color:rgb(185 28 28)}
+.ew-review>div{display:grid;grid-template-columns:6.5rem minmax(0,1fr) auto;gap:.75rem;align-items:start;border-bottom:1px solid rgb(var(--line));padding:.75rem 0;font-size:.9rem}
+.ew-review>div:last-child{border-bottom:0}
+.ew-review dt{color:rgb(var(--muted));font-weight:600}
+.ew-review dd{color:rgb(var(--ink));min-width:0;overflow-wrap:anywhere}
+.ew-review button{font-size:.8rem;font-weight:700;color:rgb(var(--brand))}
+.ew-review .is-problem{color:rgb(185 28 28);font-weight:600}
+.ew-more{border-top:1px solid rgb(var(--line))}
+.ew-more:first-of-type{margin-top:1rem}
+.ew-more>summary{display:flex;align-items:center;gap:.6rem;cursor:pointer;list-style:none;padding:1rem 1.25rem;font-weight:600;color:rgb(var(--ink))}
+.ew-more>summary::-webkit-details-marker{display:none}
+.ew-more>summary::after{content:"";margin-left:.5rem;height:.5rem;width:.5rem;flex:none;border-right:2px solid rgb(var(--muted));border-bottom:2px solid rgb(var(--muted));transform:rotate(45deg);transition:transform .15s}
+.ew-more[open]>summary::after{transform:rotate(-135deg)}
+.ew-more>summary>span{margin-left:auto;font-size:.78rem;font-weight:500;color:rgb(var(--muted));text-align:right}
+.ew-more>div{padding:0 1.25rem 1.25rem}
+.ew-toggle{display:flex;align-items:flex-start;gap:.7rem;cursor:pointer}
+.ew-toggle input{margin-top:.15rem;height:1.1rem;width:1.1rem;flex:none;accent-color:rgb(var(--brand))}
+.ew-toggle b{display:block;font-size:.9rem;font-weight:600;color:rgb(var(--ink))}
+.ew-toggle small{display:block;font-size:.8rem;color:rgb(var(--muted))}
+.ew-nav{display:flex;align-items:center;gap:.6rem;margin-top:1.5rem}
+.ew-nav [data-ew-back],.ew-nav [data-ew-next],.ew-nav__where{display:none}
+.ew-nav__final{display:flex;flex:1;justify-content:flex-end;gap:.5rem}
+.ew-nav.is-ready{position:fixed;inset:auto 0 0 0;z-index:30;margin:0;border-top:1px solid rgb(var(--line));background:rgb(var(--card) / .96);padding:.75rem 1rem calc(.75rem + env(safe-area-inset-bottom));box-shadow:0 -8px 24px -12px rgb(15 23 42 / .25);backdrop-filter:blur(10px)}
+.ew-nav.is-ready [data-ew-back],.ew-nav.is-ready [data-ew-next]{display:inline-flex}
+.ew-nav.is-ready .ew-nav__where{display:block;flex:1;text-align:center;font-size:.8rem;font-weight:600;color:rgb(var(--muted))}
+.ew-nav.is-ready .ew-nav__final{display:none}
+.ew-nav.is-ready.is-last [data-ew-next],.ew-nav.is-ready.is-last .ew-nav__where{display:none}
+.ew-nav.is-ready.is-last .ew-nav__final{display:flex}
+.ew-nav.is-ready.is-first [data-ew-back]{visibility:hidden}
+@media (max-width:420px){.ew-nav .btn{padding-left:.85rem;padding-right:.85rem}.ew-nav__final .btn{flex:1}}
+@media (min-width:1024px){.ew-nav.is-ready{left:288px;padding-left:2rem;padding-right:2rem}}
+
+/* Focused forms (exam wizard, question form) use their own bottom bar on phones, so the quick menu steps aside. */
+body:has(form[data-exam-wizard]) .pd-bottom,body:has(form[data-question-form]) .pd-bottom{display:none}
+.ew-steps{scroll-margin-top:6rem}
