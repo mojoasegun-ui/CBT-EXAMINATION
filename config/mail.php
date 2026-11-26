@@ -4,8 +4,10 @@ declare(strict_types=1);
 return [
     // Master switch. Off by default so local installs never try to send.
     'enabled' => filter_var(env('MAIL_ENABLED') ?: 'false', FILTER_VALIDATE_BOOL),
-    // "smtp" (recommended: Brevo, Mailgun, Zoho, your host's SMTP) or "mail" (PHP mail(); many hosts block it).
+    // "brevo" (Brevo HTTPS API, set BREVO_API_KEY), "smtp" (Brevo, Mailgun, Zoho, your host's SMTP) or "mail" (PHP mail(); many hosts block it).
     'transport' => env('MAIL_TRANSPORT') ?: (env('MAIL_HOST') ? 'smtp' : 'mail'),
+    // "brevo" sends through Brevo's HTTPS API (works where SMTP ports are blocked).
+    'api_key' => env('BREVO_API_KEY') ?: '',
     'host' => env('MAIL_HOST') ?: '',
     'port' => (int) (env('MAIL_PORT') ?: 587),
     'username' => env('MAIL_USERNAME') ?: '',
