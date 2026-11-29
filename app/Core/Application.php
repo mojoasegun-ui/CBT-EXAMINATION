@@ -228,6 +228,8 @@ final class Application
             => 'auto-submitted ' . $services->get(\ExamCore\Services\SittingService::class)->expireOverdue($web ? 25 : 500) . ' sitting(s)');
         $scheduler->every(60, 'push:drain', static fn (bool $web): string
             => 'woke ' . $services->get(\ExamCore\Services\PushService::class)->drain($web ? 60 : 300) . ' phone(s)');
+        $scheduler->every(120, 'exams:remind', static fn (bool $web): string
+            => 'sent ' . $services->get(\ExamCore\Services\ExamReminderService::class)->run($web ? 60 : 500) . ' exam reminder(s)');
         $scheduler->every(1800, 'push:engage', static fn (bool $web): string
             => 'nudged ' . $services->get(\ExamCore\Services\PushService::class)->engage($web ? 40 : 300) . ' device(s)');
         $scheduler->every(86400, 'terms:freeze', static fn (): string
@@ -236,6 +238,8 @@ final class Application
             => 'deleted ' . $services->get(\ExamCore\Models\PasswordReset::class)->purgeOld() . ' old reset link(s)');
         $scheduler->every(86400, 'signups:purge', static fn (): string
             => 'deleted ' . $services->get(\ExamCore\Models\SchoolSignup::class)->purge() . ' old sign-up(s)');
+        $scheduler->every(86400, 'sessions:prune', static fn (bool $web): string
+            => 'removed ' . $services->get(Session::class)->prune($web ? 1500 : 20000) . ' old session file(s)');
         $scheduler->every(60, 'queue:work', static fn (bool $web): string
             => 'processed ' . $services->get(Worker::class)->work($web ? 3 : 50, $web ? 8.0 : 50.0) . ' job(s)');
         $scheduler->every(300, 'queue:release-stale', static fn (): string

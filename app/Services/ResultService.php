@@ -17,6 +17,99 @@ use PDO;
 final class ResultService
 {
     public const DEFAULT_SETTINGS = ['ca_weight' => 40, 'exam_weight' => 60, 'principal_name' => '', 'next_term_begins' => '', 'show_position' => true];
+
+    /**
+     * Assessment scheme (Results > Assessment): the columns a school uses, e.g. 1st CA 10 · 2nd CA 10 · Exam 70 (total 100).
+     * Stored in report_settings as "components". A school without one keeps the original CA/Exam weighting ("legacy").
+     * Each test is tagged with one column (exam settings "component"); its percentage is scaled to that column's marks.
+     */
+    public const COMBINE = ['average' => 'Average of its tests', 'best' => 'Best test counts', 'latest' => 'Most recent test counts'];
+    public const MAX_COMPONENTS = 6;
+
+    /** @return list<array{key:string, label:string, max:int, exam:bool}> empty = legacy CA/Exam weighting */
+    public static function components(array $settings): array
+    {
+        $out = [];
+        foreach ((array) ($settings['components'] ?? []) as $c) {
+            if (is_array($c) && isset($c['key'], $c['label'], $c['max']) && preg_match('/^[a-z0-9_]{1,20}$/', (string) $c['key'])) {
+                $out[] = ['key' => (string) $c['key'], 'label' => (string) $c['label'], 'max' => (int) $c['max'], 'exam' => !empty($c['exam'])];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Which column a test fills: its own tag if that column still exists, otherwise a sensible default from its type
+     * (terminal exam -> the exam column; anything else -> the first CA column).
+     *
+     * @param list<array{key:string, label:string, max:int, exam:bool}> $components
+     */
+    public static function componentFor(array $examSettings, string $type, array $components): ?string
+    {
+        if ($components === []) {
+            return null;
+        }
+        $keys = array_column($components, 'key');
+        $tag = (string) ($examSettings['component'] ?? '');
+        if ($tag !== '' && in_array($tag, $keys, true)) {
+            return $tag;
+        }
+        $exams = array_values(array_filter($components, static fn (array $c): bool => $c['exam']));
+        $cas = array_values(array_filter($components, static fn (array $c): bool => !$c['exam']));
+        if ($type === 'exam') {
+            return ($exams[0] ?? end($components))['key'];
+        }
+        return ($cas[0] ?? $components[0])['key'];
+    }
+
+    /**
+     * Check a scheme typed by the admin. Keeps existing keys so tests already tagged stay tagged after a rename.
+     *
+     * @param list<array<string, mixed>> $rows label, max, exam (bool), key (optional, existing)
+     * @return array{0: list<array{key:string, label:string, max:int, exam:bool}>, 1: ?string} [components, error]
+     */
+    public static function validateComponents(array $rows): array
+    {
+        $out = [];
+        $used = [];
+        foreach ($rows as $row) {
+            $label = mb_substr(trim((string) preg_replace('/[<>{}]/', '', (string) ($row['label'] ?? ''))), 0, 24);
+            $max = (int) ($row['max'] ?? 0);
+            if ($label === '' && $max === 0) {
+                continue; // an empty row
+            }
+            if (mb_strlen($label) < 2) {
+                return [[], 'Give every column a name, e.g. “1st CA”.'];
+            }
+            if ($max < 1 || $max > 100) {
+                return [[], '“' . $label . '” needs marks between 1 and 100.'];
+            }
+            $key = (string) ($row['key'] ?? '');
+            if (!preg_match('/^[a-z0-9_]{1,20}$/', $key) || isset($used[$key])) {
+                $base = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower($label)), '_') ?: 'col';
+                $key = substr($base, 0, 16);
+                for ($n = 2; isset($used[$key]); $n++) {
+                    $key = substr($base, 0, 14) . '_' . $n;
+                }
+            }
+            $used[$key] = true;
+            $out[] = ['key' => $key, 'label' => $label, 'max' => $max, 'exam' => !empty($row['exam'])];
+        }
+        if (count($out) < 1) {
+            return [[], 'Add at least one column.'];
+        }
+        if (count($out) > self::MAX_COMPONENTS) {
+            return [[], 'Use at most ' . self::MAX_COMPONENTS . ' columns.'];
+        }
+        $total = array_sum(array_column($out, 'max'));
+        if ($total !== 100) {
+            return [[], 'The columns add up to ' . $total . '; they must add up to 100.'];
+        }
+        if (!in_array(true, array_column($out, 'exam'), true)) {
+            $out[count($out) - 1]['exam'] = true; // the last column is the exam unless the school said otherwise
+        }
+        return [$out, null];
+    }
     /** @var array<int, list<array<string, mixed>>> */
     private array $bands = [];
 
@@ -76,7 +169,11 @@ final class ResultService
         $st->execute([$schoolId]);
         $settings = $this->settings(['report_settings' => $st->fetchColumn() ?: '']);
         $bands = array_map(static fn (array $b): array => ['grade' => $b['grade'], 'min_score' => $b['min_score'], 'max_score' => $b['max_score'], 'remark' => $b['remark'], 'is_pass' => $b['is_pass']], $this->grading->all($schoolId));
-        $snapshot = json_encode(['bands' => $bands, 'settings' => array_intersect_key($settings, array_flip(['ca_weight', 'exam_weight', 'principal_name', 'next_term_begins', 'show_position']))], JSON_THROW_ON_ERROR);
+        // The assessment scheme is frozen too ("components" => [] records that the term used the CA/Exam weighting).
+        // The rating lists too, so an old report card keeps the behaviour/skills names it was issued with.
+        $frozenSettings = array_intersect_key($settings, array_flip(['ca_weight', 'exam_weight', 'principal_name', 'next_term_begins', 'show_position', 'combine']))
+            + ['components' => self::components($settings), 'traits' => ReportDetailsService::traits($settings)];
+        $snapshot = json_encode(['bands' => $bands, 'settings' => $frozenSettings], JSON_THROW_ON_ERROR);
         $up = $this->pdo()->prepare('UPDATE ' . $this->t('terms') . ' SET snapshot = ?, frozen_at = ? WHERE id = ? AND school_id = ? AND snapshot IS NULL');
         $up->execute([$snapshot, gmdate('Y-m-d H:i:s'), $termId, $schoolId]);
         unset($this->frozenCache[$termId]);
@@ -230,8 +327,10 @@ final class ResultService
         // A past term is computed with the rules it was issued with, not today's.
         $frozen = $this->frozenRules($termId);
         if ($frozen !== null) {
-            $settings = $frozen['settings'] + $settings;
+            // Terms frozen before schemes existed carry no "components": they stay on the CA/Exam weighting for good.
+            $settings = $frozen['settings'] + ['components' => []] + $settings;
         }
+        $components = self::components($settings);
         $frozenBands = $frozen['bands'] ?? null;
         $st = $this->pdo()->prepare('SELECT u.id, u.name, sp.admission_no, sp.gender, sp.photo_path, sp.result_code FROM ' . $this->t('student_profiles') . ' sp
             JOIN ' . $this->t('users') . ' u ON u.id = sp.user_id WHERE sp.school_id = ? AND sp.class_id = ? AND sp.status = \'active\' ORDER BY u.name');
@@ -241,39 +340,62 @@ final class ResultService
             $students[(int) $s['id']] = $s + ['marks' => []];
         }
         if ($students === []) {
-            return ['subjects' => [], 'students' => [], 'size' => 0];
+            return ['subjects' => [], 'students' => [], 'size' => 0, 'classAvg' => [], 'components' => $components];
         }
         $ids = array_keys($students);
-        $st = $this->pdo()->prepare('SELECT s.student_id, s.breakdown, e.type, e.settings, e.ends_at, e.results_released_at
-            FROM ' . $this->t('exam_sittings') . ' s JOIN ' . $this->t('school_exams') . ' e ON e.id = s.exam_id
-            WHERE e.school_id = ? AND e.term_id = ? AND e.status = \'published\' AND e.type <> \'practice\' AND s.status <> \'in_progress\'
-              AND s.student_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
-        $st->execute([$schoolId, $termId, ...$ids]);
         $subjects = [];
-        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            if ($releasedOnly && !self::released($row)) {
-                continue;
+        foreach ($this->cbtMarks($schoolId, $termId, $ids, $components, $releasedOnly) as $sid => $bySubject) {
+            foreach ($bySubject as $sub => $buckets) {
+                $subjects[$sub] = true;
+                $students[$sid]['marks'][$sub] = $buckets;
             }
-            $bucket = $row['type'] === 'exam' ? 'exam' : 'ca';
-            foreach (json_decode((string) $row['breakdown'], true) ?: [] as $b) {
-                if ((int) $b['total'] <= 0) {
-                    continue;
+        }
+        // Scores typed on the score sheet fill the columns that have no CBT result (a CBT result always wins).
+        $columns = array_column(self::entryColumns($settings), null, 'key');
+        foreach ($this->typedScores($schoolId, $termId, $ids) as $sid => $bySubject) {
+            foreach ($bySubject as $sub => $scores) {
+                foreach ($scores as $key => $score) {
+                    if (!isset($columns[$key]) || isset($students[$sid]['marks'][$sub][$key])) {
+                        continue;
+                    }
+                    $subjects[$sub] = true;
+                    $students[$sid]['marks'][$sub][$key][] = [min(100.0, $score * 100 / $columns[$key]['max']), ''];
                 }
-                $subjects[$b['subject']] = true;
-                $students[(int) $row['student_id']]['marks'][$b['subject']][$bucket][] = $b['correct'] * 100 / $b['total'];
             }
         }
         $subjects = array_keys($subjects);
         sort($subjects);
         $caW = max(0, min(100, (int) $settings['ca_weight']));
         $exW = 100 - $caW;
+        $rule = array_key_exists((string) ($settings['combine'] ?? ''), self::COMBINE) ? (string) $settings['combine'] : 'average';
+        $mean = static fn (array $list): float => array_sum(array_column($list, 0)) / count($list);
         $totals = [];
         foreach ($students as $id => &$s) {
             $s['subjects'] = [];
             foreach ($subjects as $sub) {
                 $m = $s['marks'][$sub] ?? [];
-                $ca = isset($m['ca']) ? array_sum($m['ca']) / count($m['ca']) : null;
-                $ex = isset($m['exam']) ? array_sum($m['exam']) / count($m['exam']) : null;
+                if ($components !== []) {
+                    // Scheme: each column = its tests combined (average / best / latest), scaled to the column's marks; total = sum.
+                    $parts = [];
+                    $total = null;
+                    foreach ($components as $c) {
+                        $list = $m[$c['key']] ?? null;
+                        if ($list === null) {
+                            $parts[$c['key']] = null;
+                            continue;
+                        }
+                        $percent = self::combineScores($list, $rule);
+                        $parts[$c['key']] = round($percent * $c['max'] / 100, 1);
+                        $total = ($total ?? 0.0) + $parts[$c['key']];
+                    }
+                    $s['subjects'][$sub] = ['parts' => $parts, 'ca' => null, 'exam' => null, 'total' => $total !== null ? round($total, 1) : null]
+                        + $this->grade($schoolId, $total !== null ? round($total, 1) : null, $frozenBands);
+                    $totals[$sub][$id] = $total !== null ? round($total, 1) : null;
+                    continue;
+                }
+                // Original weighting, unchanged: CA = average of tests/CA/mocks, Exam = average of terminal exams.
+                $ca = isset($m['ca']) ? $mean($m['ca']) : null;
+                $ex = isset($m['exam']) ? $mean($m['exam']) : null;
                 $total = match (true) {
                     $ca !== null && $ex !== null => $ca * $caW / 100 + $ex * $exW / 100,
                     default => $ca ?? $ex,
@@ -306,7 +428,110 @@ final class ResultService
             $vals = array_values(array_filter($totals[$sub] ?? [], static fn ($v) => $v !== null));
             $classAvg[$sub] = $vals ? round(array_sum($vals) / count($vals), 1) : null;
         }
-        return ['subjects' => $subjects, 'students' => $list, 'size' => count(array_filter($list, static fn ($s) => $s['count'] > 0)), 'classAvg' => $classAvg];
+        return ['subjects' => $subjects, 'students' => $list, 'size' => count(array_filter($list, static fn ($s) => $s['count'] > 0)), 'classAvg' => $classAvg, 'components' => $components];
+    }
+
+    /**
+     * CBT and scanned-paper marks of the term per student, subject and column: [studentId][subject][column] = list of [percent, ends_at].
+     * Column = the scheme column the test is tagged with, or "ca"/"exam" on the simple split.
+     *
+     * @param list<int> $studentIds
+     * @param list<array{key:string, label:string, max:int, exam:bool}> $components
+     * @return array<int, array<string, array<string, list<array{0: float, 1: string}>>>>
+     */
+    public function cbtMarks(int $schoolId, int $termId, array $studentIds, array $components, bool $releasedOnly, ?string $onlySubject = null): array
+    {
+        if ($studentIds === []) {
+            return [];
+        }
+        $st = $this->pdo()->prepare('SELECT s.student_id, s.breakdown, e.type, e.settings, e.ends_at, e.results_released_at
+            FROM ' . $this->t('exam_sittings') . ' s JOIN ' . $this->t('school_exams') . ' e ON e.id = s.exam_id
+            WHERE e.school_id = ? AND e.term_id = ? AND e.status = \'published\' AND e.type <> \'practice\' AND s.status <> \'in_progress\'
+              AND s.student_id IN (' . implode(',', array_fill(0, count($studentIds), '?')) . ')');
+        $st->execute([$schoolId, $termId, ...$studentIds]);
+        $marks = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            if ($releasedOnly && !self::released($row)) {
+                continue;
+            }
+            $bucket = $components !== []
+                ? self::componentFor(json_decode((string) $row['settings'], true) ?: [], (string) $row['type'], $components)
+                : ($row['type'] === 'exam' ? 'exam' : 'ca');
+            foreach (json_decode((string) $row['breakdown'], true) ?: [] as $b) {
+                if ((int) $b['total'] <= 0 || ($onlySubject !== null && (string) $b['subject'] !== $onlySubject)) {
+                    continue;
+                }
+                $marks[(int) $row['student_id']][(string) $b['subject']][$bucket][] = [$b['correct'] * 100 / $b['total'], (string) $row['ends_at']];
+            }
+        }
+        return $marks;
+    }
+
+    /**
+     * Columns a score can be typed in: the school's scheme, or on the simple split "CA" out of the CA weight and "Exam" out of
+     * the exam weight (a typed score is turned into a percentage of its column, exactly like a CBT score).
+     *
+     * @return list<array{key:string, label:string, max:int, exam:bool}>
+     */
+    public static function entryColumns(array $settings): array
+    {
+        $components = self::components($settings);
+        if ($components !== []) {
+            return $components;
+        }
+        $ca = max(0, min(100, (int) ($settings['ca_weight'] ?? self::DEFAULT_SETTINGS['ca_weight'])));
+        return array_values(array_filter([
+            ['key' => 'ca', 'label' => 'CA', 'max' => $ca, 'exam' => false],
+            ['key' => 'exam', 'label' => 'Exam', 'max' => 100 - $ca, 'exam' => true],
+        ], static fn (array $c): bool => $c['max'] > 0));
+    }
+
+    /** The settings a term is computed with: frozen ones for a past term, today's otherwise. */
+    public function termSettings(int $termId, array $settings): array
+    {
+        $frozen = $this->frozenRules($termId);
+        return $frozen !== null ? $frozen['settings'] + ['components' => []] + $settings : $settings;
+    }
+
+    /**
+     * Typed scores: [studentId][subject][column] = score (marks out of that column's maximum).
+     * Empty when the score sheet table does not exist yet (database update not applied), so results keep working.
+     *
+     * @param list<int> $studentIds
+     * @return array<int, array<string, array<string, float>>>
+     */
+    public function typedScores(int $schoolId, int $termId, array $studentIds, ?string $onlySubject = null): array
+    {
+        if ($studentIds === []) {
+            return [];
+        }
+        try {
+            $st = $this->pdo()->prepare('SELECT student_id, subject, component, score FROM ' . $this->t('score_entries') . '
+                WHERE school_id = ? AND term_id = ? AND student_id IN (' . implode(',', array_fill(0, count($studentIds), '?')) . ')'
+                . ($onlySubject !== null ? ' AND subject = ?' : ''));
+            $st->execute(array_merge([$schoolId, $termId], $studentIds, $onlySubject !== null ? [$onlySubject] : []));
+            $rows = $st->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\PDOException) {
+            return [];
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['student_id']][(string) $r['subject']][(string) $r['component']] = (float) $r['score'];
+        }
+        return $out;
+    }
+
+    /** @param list<array{0: float, 1: string}> $list [percent, ends_at] */
+    public static function combineScores(array $list, string $rule): float
+    {
+        if ($rule === 'best') {
+            return max(array_column($list, 0));
+        }
+        if ($rule === 'latest') {
+            usort($list, static fn (array $a, array $b): int => strcmp($a[1], $b[1]));
+            return (float) end($list)[0];
+        }
+        return array_sum(array_column($list, 0)) / count($list);
     }
 
     private static function released(array $examRow): bool
@@ -328,13 +553,36 @@ final class ResultService
         $sheet ??= $student['class_id'] ? $this->classSheet($schoolId, (int) $student['class_id'], (int) $term['id'], $settings, $releasedOnly) : ['subjects' => [], 'students' => [], 'size' => 0, 'classAvg' => []];
         $row = array_values(array_filter($sheet['students'], static fn ($s) => (int) $s['id'] === (int) $student['id']))[0] ?? null;
         $token = self::token('r', (int) $student['id'], (int) $term['id']);
+        $details = (new ReportDetailsService($this->database))->entries($schoolId, (int) $term['id'], [(int) $student['id']])[(int) $student['id']] ?? null;
         return [
+            'details' => $details ?? ['ratings' => [], 'present' => null, 'opened' => null, 'teacher_comment' => null],
+            'traits' => ReportDetailsService::traits($settings), 'sections' => ReportDetailsService::sections($settings),
+            'template' => ReportDetailsService::template($this->settings($school)), // the look is always today's choice
+            'classTeacher' => $this->classTeacher($schoolId, (int) ($student['class_id'] ?? 0)),
             'school' => $school, 'student' => $student, 'term' => $term, 'settings' => $settings, 'sheet' => $sheet, 'row' => $row,
             'remarks' => $this->remarks((int) $term['id'], (int) $student['id']), 'code' => $this->resultCode($schoolId, (int) $student['id']),
             'verify' => url('/verify/' . $token), 'qr' => self::qr(url('/verify/' . $token)),
             'bands' => $frozen['bands'] ?? ($this->bands[$schoolId] ??= $this->grading->all($schoolId)),
             'frozen' => $frozen !== null,
         ];
+    }
+
+    /** @var array<int, ?string> */
+    private array $classTeachers = [];
+
+    /** Name of the class's form teacher, for the report card. */
+    private function classTeacher(int $schoolId, int $classId): ?string
+    {
+        if ($classId < 1) {
+            return null;
+        }
+        if (!array_key_exists($classId, $this->classTeachers)) {
+            $st = $this->pdo()->prepare('SELECT u.name FROM ' . $this->t('school_classes') . ' c JOIN ' . $this->t('users') . ' u ON u.id = c.class_teacher_id WHERE c.id = ? AND c.school_id = ?');
+            $st->execute([$classId, $schoolId]);
+            $name = $st->fetchColumn();
+            $this->classTeachers[$classId] = is_string($name) ? $name : null;
+        }
+        return $this->classTeachers[$classId];
     }
 
     /** Term with its session name. */

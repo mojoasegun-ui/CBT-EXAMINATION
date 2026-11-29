@@ -70,6 +70,9 @@ final class ExamController extends SchoolController
     public function edit(Request $request, array $parameters): Response
     {
         $exam = $this->find($parameters);
+        if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+            return $this->redirectTo('/school/exams/' . $exam['id'] . '/answer-key');
+        }
         if ($exam['status'] !== 'draft') {
             return $this->redirectTo('/school/exams/' . $exam['id'], 'Unpublish the exam before editing it.', 'warning');
         }
@@ -81,6 +84,9 @@ final class ExamController extends SchoolController
     public function update(Request $request, array $parameters): Response
     {
         $exam = $this->find($parameters);
+        if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+            return $this->redirectTo('/school/exams/' . $exam['id'] . '/answer-key', 'This test is edited on its answer-key page.', 'warning');
+        }
         if ($exam['status'] !== 'draft') {
             return $this->redirectTo('/school/exams/' . $exam['id'], 'Unpublish the exam before editing it.', 'warning');
         }
@@ -93,7 +99,24 @@ final class ExamController extends SchoolController
         return $this->page($request, 'school/exams/show', $this->base($exam['title']) + [
             'exam' => $exam, 'checks' => $this->readiness($exam), 'state' => $this->state($exam),
             'classNames' => array_column(array_filter($this->classes->all($this->schoolId()), static fn ($c) => in_array((int) $c['id'], $exam['class_ids'], true)), 'student_count', 'name'),
+            'approval' => $this->rules()->requestOf((int) $exam['id']), 'needsApproval' => $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role()),
+            'isAdmin' => $this->isAdmin(), 'assessmentColumns' => $this->assessmentColumns(),
         ]);
+    }
+
+    private function rules(): \ExamCore\Services\ExamRulesService
+    {
+        return $this->service(\ExamCore\Services\ExamRulesService::class);
+    }
+
+    /** Teacher's publish when the school wants approval: record the request and tell the admin. */
+    private function sendForApproval(array $exam): Response
+    {
+        if (array_filter($this->readiness($exam), static fn (array $c): bool => !$c['ok']) !== []) {
+            return $this->redirectTo('/school/exams/' . $exam['id'], 'Fix the items marked in red, then send it for approval.', 'error');
+        }
+        $this->rules()->requestApproval($this->schoolId(), $exam, (int) $this->guard->id(), (string) ($this->guard->user()['name'] ?? 'A teacher'));
+        return $this->redirectTo('/school/exams/' . $exam['id'], 'Sent to the admin for approval. You will get a notification as soon as it is approved.');
     }
 
     /** Phone notification to the active students of the exam's classes; never blocks the action. */
@@ -123,10 +146,49 @@ final class ExamController extends SchoolController
                 if (!$this->calendar->isOpen($this->schoolId(), isset($exam['term_id']) ? (int) $exam['term_id'] : null)) {
                     return $this->redirectTo('/school/exams/' . $id, 'This exam belongs to a closed term. Reopen the term under Academic year to publish it.', 'error');
                 }
+                if ($this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role())) {
+                    return $this->sendForApproval($exam);
+                }
                 if (!$this->publish($exam)) {
                     return $this->redirectTo('/school/exams/' . $id, 'Fix the items marked in red before publishing.', 'error');
                 }
+                $waitingFor = $this->rules()->requestOf($id);
+                if ($waitingFor['requested_at'] !== null) { // an admin published a teacher's pending exam: same as approving it
+                    $this->rules()->clearRequest($this->schoolId(), $id);
+                    if ($waitingFor['requested_by'] !== null) {
+                        $this->rules()->notifyUser($waitingFor['requested_by'], $this->schoolId(), 'approval', 'Exam approved', '“' . $exam['title'] . '” is published. Students can now see it.', '/school/exams/' . $id);
+                    }
+                }
                 return $this->redirectTo('/school/exams/' . $id, 'Published. Students in the selected classes can now see it.');
+            case 'approve':
+            case 'decline':
+                if (!$this->isAdmin()) {
+                    throw HttpException::forbidden('Only an administrator can approve exams.');
+                }
+                $requested = $this->rules()->requestOf($id);
+                if ($exam['status'] !== 'draft' || $requested['requested_at'] === null) {
+                    return $this->redirectTo('/school/exams/' . $id, 'There is no approval request waiting for this exam.', 'warning');
+                }
+                if ((string) $request->input('action') === 'decline') {
+                    $note = mb_substr(trim((string) $request->input('note', '')), 0, 255);
+                    $this->rules()->clearRequest($this->schoolId(), $id, $note !== '' ? $note : 'Declined');
+                    $this->audit->record('exam.approval_declined', 'Declined “' . $exam['title'] . '”' . ($note !== '' ? ': ' . $note : ''), 'exam', $id, schoolId: $this->schoolId());
+                    if ($requested['requested_by'] !== null) {
+                        $this->rules()->notifyUser($requested['requested_by'], $this->schoolId(), 'approval', 'Exam not approved', '“' . $exam['title'] . '” was sent back' . ($note !== '' ? ': ' . $note : '.'), '/school/exams/' . $id);
+                    }
+                    return $this->redirectTo('/school/exams/' . $id, 'Sent back to ' . ($requested['requester'] ?? 'the teacher') . '.', 'warning');
+                }
+                if (!$this->calendar->isOpen($this->schoolId(), isset($exam['term_id']) ? (int) $exam['term_id'] : null)) {
+                    return $this->redirectTo('/school/exams/' . $id, 'This exam belongs to a closed term. Reopen the term under Academic year to publish it.', 'error');
+                }
+                if (!$this->publish($exam)) {
+                    return $this->redirectTo('/school/exams/' . $id, 'It cannot be published yet: fix the items marked in red (or ask the teacher to).', 'error');
+                }
+                $this->rules()->clearRequest($this->schoolId(), $id);
+                if ($requested['requested_by'] !== null) {
+                    $this->rules()->notifyUser($requested['requested_by'], $this->schoolId(), 'approval', 'Exam approved', '“' . $exam['title'] . '” is published. Students can now see it.', '/school/exams/' . $id);
+                }
+                return $this->redirectTo('/school/exams/' . $id, 'Approved and published. ' . ($requested['requester'] ?? 'The teacher') . ' has been told.');
             case 'unpublish':
                 if ($this->state($exam) !== 'upcoming') {
                     return $this->redirectTo('/school/exams/' . $id, 'Only exams that have not started can be unpublished.', 'error');
@@ -149,6 +211,10 @@ final class ExamController extends SchoolController
                 foreach ($this->exams->find($this->schoolId(), $newId)['papers'] as $i => $paper) {
                     $this->exams->setFixedQuestions((int) $paper['id'], $this->exams->fixedQuestionIds((int) $exam['papers'][$i]['id']));
                 }
+                if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+                    $keys = $this->service(\ExamCore\Services\AnswerKeyService::class)->copyKey((int) $exam['id'], $newId);
+                    return $this->redirectTo('/school/exams/' . $newId . '/answer-key', 'Copied with its answer key (' . implode(', ', array_map(static fn ($v) => 'Paper ' . $v, array_keys($keys))) . '). Change the name or date and save.');
+                }
                 return $this->redirectTo('/school/exams/' . $newId . '/edit', 'Copied as a new draft. Adjust the dates and publish.');
         }
         return $this->redirectTo('/school/exams/' . $id, 'Unknown action.', 'error');
@@ -158,6 +224,9 @@ final class ExamController extends SchoolController
     public function pick(Request $request, array $parameters): Response
     {
         $exam = $this->find($parameters);
+        if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+            return $this->redirectTo('/school/exams/' . $exam['id'] . '/answer-key', 'This test uses your own printed paper; only its answers are entered here.', 'warning');
+        }
         $paper = $this->paper($exam, $parameters);
         $result = $this->bank->search($this->schoolId(), ['subject' => $paper['subject'], 'status' => 'published', 'q' => (string) $request->query('q', ''), 'topic' => (string) $request->query('topic', '')], 1, 100);
         return $this->page($request, 'school/exams/pick', $this->base('Choose questions') + [
@@ -169,6 +238,9 @@ final class ExamController extends SchoolController
     public function savePick(Request $request, array $parameters): Response
     {
         $exam = $this->find($parameters);
+        if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+            return $this->redirectTo('/school/exams/' . $exam['id'] . '/answer-key', 'This test uses your own printed paper; only its answers are entered here.', 'warning');
+        }
         $paper = $this->paper($exam, $parameters);
         $ids = [];
         foreach (is_array($request->input('ids')) ? $request->input('ids') : [] as $qid) {
@@ -256,6 +328,8 @@ final class ExamController extends SchoolController
             'versions' => max(1, min(4, (int) ($in['versions'] ?? 2))),
             'theory' => mb_substr(trim(str_replace("\r", '', (string) ($in['theory'] ?? ''))), 0, 6000),
             'theory_max' => max(0, min(100, (int) ($in['theory_max'] ?? 0))),
+            // Which column of the school's assessment scheme this test fills ("" = decided by its type).
+            'component' => in_array((string) ($in['component'] ?? ''), array_column($this->assessmentColumns(), 'key'), true) ? (string) $in['component'] : '',
         ];
         if ($settings['delivery'] === 'paper') {
             if (array_sum(array_column($papers, 'question_count')) > 100) {
@@ -273,12 +347,17 @@ final class ExamController extends SchoolController
             'starts_at' => $starts, 'ends_at' => $ends, 'duration_minutes' => $duration, 'instructions' => mb_substr(trim((string) ($in['instructions'] ?? '')), 0, 3000) ?: null, 'settings' => $settings,
         ], array_values($papers), $classIds);
         $this->audit->record('exam.saved', 'Saved exam “' . $title . '”', 'exam', $id, schoolId: $this->schoolId());
+        // An edit after asking for approval withdraws the request: the admin must see the final version.
+        $this->rules()->clearRequest($this->schoolId(), $id);
         $saved = $this->exams->find($this->schoolId(), $id);
         // Hand-picked papers: go straight to choosing the questions, one paper at a time.
         foreach ($saved['papers'] ?? [] as $paper) {
             if ($paper['mode'] === 'fixed' && (int) $paper['fixed_count'] < (int) $paper['question_count']) {
                 return $this->redirectTo('/school/exams/' . $id . '/papers/' . $paper['id'] . '/questions', 'Saved. Now tick the ' . $paper['subject'] . ' questions for this exam.');
             }
+        }
+        if (($in['publish_now'] ?? '') === '1' && $saved !== null && $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role())) {
+            return $this->sendForApproval($saved);
         }
         if (($in['publish_now'] ?? '') === '1' && $saved !== null) {
             return $this->publish($saved)
@@ -343,7 +422,16 @@ final class ExamController extends SchoolController
         return ['classOptions' => $this->allowedClasses(), 'subjectNames' => array_column($this->subjects->all($this->schoolId(), true), 'name'),
             'bankHealth' => array_column($this->bank->health($this->schoolId()), 'published', 'subject'),
             'topicCounts' => $this->bank->publishedTopics($this->schoolId()),
-            'platformBank' => $this->service(\ExamCore\Core\TenantContext::class)->hasFeature('global_question_bank')];
+            'platformBank' => $this->service(\ExamCore\Core\TenantContext::class)->hasFeature('global_question_bank'),
+            'needsApproval' => $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role()),
+            'assessmentColumns' => $this->assessmentColumns()];
+    }
+
+    /** @return list<array{key:string, label:string, max:int, exam:bool}> the school's assessment scheme (empty = CA/Exam split) */
+    private function assessmentColumns(): array
+    {
+        $results = $this->service(\ExamCore\Services\ResultService::class);
+        return \ExamCore\Services\ResultService::components($results->settings($this->tenant->school()));
     }
 
     /** @return list<array<string, mixed>> admins: every class; teachers: classes they teach or form-teach */

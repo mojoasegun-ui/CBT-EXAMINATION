@@ -116,6 +116,7 @@ return static function (Router $router, Container $container): void {
         $router->post('/system/backup', [ConsoleController::class, 'backup']);
         $router->get('/system/backups/{file}', [ConsoleController::class, 'downloadBackup']);
         $router->post('/system/migrate', [ConsoleController::class, 'migrate']);
+        $router->post('/system/sessions', [ConsoleController::class, 'sessions']);
         $router->post('/system/jobs/{id}/retry', [ConsoleController::class, 'retryJob']);
         $router->post('/system/jobs/{id}/delete', [ConsoleController::class, 'deleteJob']);
         $router->get('/account/password', [AccountController::class, 'passwordForm']);
@@ -135,12 +136,25 @@ return static function (Router $router, Container $container): void {
         $router->post('/announcements', [AnnouncementController::class, 'store']);
         $router->post('/announcements/{id}/delete', [AnnouncementController::class, 'delete']);
         $router->get('/my-classes', [TeacherController::class, 'mine']);
-        $router->get('/records', [RecordsController::class, 'index']);
+        // Score sheet: admins, subject teachers and form teachers (checked per class and subject in the controller).
+        $router->get('/scores', [\ExamCore\Controllers\School\ScoreController::class, 'index']);
+        $router->post('/scores', [\ExamCore\Controllers\School\ScoreController::class, 'save']);
+        $router->get('/scores/template', [\ExamCore\Controllers\School\ScoreController::class, 'template']);
+        $router->post('/scores/import', [\ExamCore\Controllers\School\ScoreController::class, 'import']);
+        // Class report entries (attendance, ratings, class teacher's comments): form teachers for their classes, admins for all.
+        $router->get('/class-report', [\ExamCore\Controllers\School\ReportEntryController::class, 'index']);
+        $router->post('/class-report', [\ExamCore\Controllers\School\ReportEntryController::class, 'save']);
+        $router->get('/records',[RecordsController::class, 'index']);
         $router->get('/records/{id}', [RecordsController::class, 'show']);
         $router->get('/records/{id}/print', [RecordsController::class, 'print']);
         $router->get('/records/{id}/export', [RecordsController::class, 'export']);
         $router->get('/exams', [ExamController::class, 'index']);
         $router->get('/exams/create', [ExamController::class, 'create']);
+        // Answer-key paper tests (fixed paths before "/exams/{id}", which would otherwise capture them)
+        $router->get('/exams/quick-paper', [\ExamCore\Controllers\School\KeyExamController::class, 'create']);
+        $router->post('/exams/quick-paper', [\ExamCore\Controllers\School\KeyExamController::class, 'store']);
+        $router->get('/exams/{id}/answer-key', [\ExamCore\Controllers\School\KeyExamController::class, 'edit']);
+        $router->post('/exams/{id}/answer-key', [\ExamCore\Controllers\School\KeyExamController::class, 'update']);
         $router->post('/exams', [ExamController::class, 'store']);
         $router->get('/exams/{id}', [ExamController::class, 'show']);
         $router->get('/exams/{id}/edit', [ExamController::class, 'edit']);
@@ -243,6 +257,10 @@ return static function (Router $router, Container $container): void {
             $router->get('/results/export', [ResultController::class, 'export']);
             $router->get('/results/report-cards', [ResultController::class, 'reportCards']);
             $router->post('/results/settings', [ResultController::class, 'settings']);
+            $router->post('/results/notify', [ResultController::class, 'notifyReady']);
+            $router->get('/results/design', [ResultController::class, 'design']);
+            $router->post('/results/design', [ResultController::class, 'saveDesign']);
+            $router->post('/results/design/signature', [ResultController::class, 'signature']);
             $router->get('/results/students/{student}', [ResultController::class, 'reportCard']);
             $router->post('/results/students/{student}/remarks', [ResultController::class, 'remarks']);
             $router->post('/results/students/{student}/code', [ResultController::class, 'resultCode']);
@@ -251,6 +269,8 @@ return static function (Router $router, Container $container): void {
             $router->get('/settings', [SettingsController::class, 'edit']);
             $router->post('/settings', [SettingsController::class, 'update']);
             $router->post('/settings/logo', [SettingsController::class, 'logo']);
+            $router->get('/settings/rules', [SettingsController::class, 'rules']);
+            $router->post('/settings/rules', [SettingsController::class, 'saveRules']);
             $router->get('/activity', [SettingsController::class, 'activity']);
         });
     });

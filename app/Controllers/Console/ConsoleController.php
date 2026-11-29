@@ -123,6 +123,7 @@ final class ConsoleController extends PortalController
             'queue' => $this->queue->stats(),
             'failedJobs' => $this->queue->failed(15),
             'backups' => array_slice($this->backups->list(), 0, 10),
+            'sessionPolicy' => $this->service(\ExamCore\Services\Auth\SessionPolicy::class)->all(),
         ]);
     }
 
@@ -144,6 +145,21 @@ final class ConsoleController extends PortalController
             'Content-Type' => str_ends_with($path, '.gz') ? 'application/gzip' : 'application/sql',
             'Content-Disposition' => 'attachment; filename="' . basename($path) . '"',
         ]);
+    }
+
+    /** How long people stay signed in (per group). Applies to sign-ins made from now on. */
+    public function sessions(Request $request): Response
+    {
+        $policy = $this->service(\ExamCore\Services\Auth\SessionPolicy::class);
+        $input = [];
+        foreach (array_keys(\ExamCore\Services\Auth\SessionPolicy::GROUPS) as $group) {
+            $input[$group] = ['keep' => (int) $request->input($group . '_keep', -1), 'idle' => (int) $request->input($group . '_idle', -1)];
+        }
+        $policy->save($input, $this->guard->id());
+        $saved = \ExamCore\Services\Auth\SessionPolicy::clean($input);
+        $this->audit->record('system.sessions', 'Sign-in sessions: ' . implode(' · ', array_map(
+            static fn (string $g, array $r): string => $g . ' keep ' . $r['keep'] . 'd, idle ' . $r['idle'] . 'm', array_keys($saved), $saved)));
+        return $this->redirectTo('/console/system#sessions', 'Sign-in sessions saved. They apply to every sign-in from now on.');
     }
 
     /** Lets owners on hosts without SSH apply updates. A backup is taken first, automatically. */

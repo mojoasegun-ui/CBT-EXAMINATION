@@ -7,8 +7,14 @@ use ExamCore\Services\ResultService;
 $fmt = static fn (?float $v): string => $v === null ? '—' : rtrim(rtrim(number_format($v, 1), '0'), '.');
 $showPos = !empty($set['show_position']);
 $caW = (int) $set['ca_weight'];
+$cols = $sheet['components'] ?? []; // the school's assessment columns (empty = CA/Exam weighting)
+$det = $card['details'] ?? ['ratings' => [], 'present' => null, 'opened' => null];
+$traits = $card['traits'] ?? ['affective' => [], 'psychomotor' => []];
+$sections = $card['sections'] ?? ['affective' => false, 'psychomotor' => false, 'attendance' => false];
+$groups = array_filter(['affective' => 'Behaviour', 'psychomotor' => 'Skills'], static fn (string $g): bool => !empty($sections[$g]) && $traits[$g] !== [], ARRAY_FILTER_USE_KEY);
+$signature = (string) ($set['signature_path'] ?? '');
 ?>
-<article class="a4">
+<article class="a4 rc-t-<?= e($card['template'] ?? 'modern') ?>">
     <header class="rc-head flex items-center gap-4 pb-4">
         <?php if (!empty($sc['logo_path'])): ?><img src="<?= e(url('/' . $sc['logo_path'])) ?>" alt="" class="h-16 w-16 object-contain"><?php endif; ?>
         <div class="flex-1 text-center">
@@ -33,13 +39,17 @@ $caW = (int) $set['ca_weight'];
     </section>
 
     <div class="mt-4 overflow-x-auto rc-scroll"><table class="rc-table">
-        <thead><tr><th>Subject</th><th class="w-14 text-center">CA <?= $caW ?>%</th><th class="w-14 text-center">Exam <?= 100 - $caW ?>%</th><th class="w-14 text-center">Total</th><th class="w-12 text-center">Grade</th><?php if ($showPos): ?><th class="w-14 text-center">Position</th><?php endif; ?><th class="w-16 text-center">Class avg</th><th>Remark</th></tr></thead>
+        <thead><tr><th>Subject</th><?php if ($cols !== []): ?><?php foreach ($cols as $c): ?><th class="w-14 text-center"><?= e($c['label']) ?><span class="block text-[9px] font-normal opacity-70"><?= (int) $c['max'] ?></span></th><?php endforeach; ?><th class="w-14 text-center">Total<span class="block text-[9px] font-normal opacity-70">100</span></th><?php else: ?><th class="w-14 text-center">CA <?= $caW ?>%</th><th class="w-14 text-center">Exam <?= 100 - $caW ?>%</th><th class="w-14 text-center">Total</th><?php endif; ?><th class="w-12 text-center">Grade</th><?php if ($showPos): ?><th class="w-14 text-center">Position</th><?php endif; ?><th class="w-16 text-center">Class avg</th><th>Remark</th></tr></thead>
         <tbody>
             <?php foreach ($sheet['subjects'] as $sub): $m = $row['subjects'][$sub] ?? null; ?>
                 <tr>
                     <td class="font-medium"><?= e($sub) ?></td>
-                    <td class="text-center"><?= $fmt($m['ca'] ?? null) ?></td>
-                    <td class="text-center"><?= $fmt($m['exam'] ?? null) ?></td>
+                    <?php if ($cols !== []): ?>
+                        <?php foreach ($cols as $c): ?><td class="text-center"><?= $fmt($m['parts'][$c['key']] ?? null) ?></td><?php endforeach; ?>
+                    <?php else: ?>
+                        <td class="text-center"><?= $fmt($m['ca'] ?? null) ?></td>
+                        <td class="text-center"><?= $fmt($m['exam'] ?? null) ?></td>
+                    <?php endif; ?>
                     <td class="text-center font-bold"><?= $fmt($m['total'] ?? null) ?></td>
                     <td class="text-center font-bold <?= ($m['total'] ?? null) !== null && !$m['pass'] ? 'text-red-600' : '' ?>"><?= ($m['total'] ?? null) !== null ? e($m['grade']) : '—' ?></td>
                     <?php if ($showPos): ?><td class="text-center"><?= e(ResultService::ordinal($m['position'] ?? null)) ?></td><?php endif; ?>
@@ -47,7 +57,7 @@ $caW = (int) $set['ca_weight'];
                     <td class="text-slate-700"><?= ($m['total'] ?? null) !== null ? e($m['remark']) : 'Not taken' ?></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if ($sheet['subjects'] === []): ?><tr><td colspan="8" class="py-6 text-center text-slate-500">No released results for this term yet.</td></tr><?php endif; ?>
+            <?php if ($sheet['subjects'] === []): ?><tr><td colspan="99" class="py-6 text-center text-slate-500">No released results for this term yet.</td></tr><?php endif; ?>
         </tbody>
     </table></div>
 
@@ -58,11 +68,32 @@ $caW = (int) $set['ca_weight'];
         <div class="rounded-lg border border-slate-300 p-2.5 text-center"><p class="rc-label">Position</p><p class="text-lg font-bold"><?= $showPos ? e(ResultService::ordinal($row['position'] ?? null)) . ' <span class="text-xs font-normal text-slate-500">of ' . (int) $sheet['size'] . '</span>' : '—' ?></p></div>
     </section>
 
+    <?php if (!empty($sections['attendance']) || $groups !== []): ?>
+    <section class="rc-extra mt-4 grid gap-3 <?= count($groups) === 2 ? 'sm:grid-cols-2' : '' ?>">
+        <?php if (!empty($sections['attendance'])): $absent = $det['opened'] !== null && $det['present'] !== null ? max(0, $det['opened'] - $det['present']) : null; ?>
+            <div class="rc-box grid grid-cols-3 gap-2 rounded-lg border border-slate-300 p-2.5 text-center <?= count($groups) === 2 ? 'sm:col-span-2' : '' ?>">
+                <div><p class="rc-label">Times school opened</p><p class="text-base font-bold"><?= $det['opened'] ?? '—' ?></p></div>
+                <div><p class="rc-label">Times present</p><p class="text-base font-bold"><?= $det['present'] ?? '—' ?></p></div>
+                <div><p class="rc-label">Times absent</p><p class="text-base font-bold"><?= $absent ?? '—' ?></p></div>
+            </div>
+        <?php endif; ?>
+        <?php foreach ($groups as $g => $gLabel): ?>
+            <table class="rc-table rc-traits">
+                <thead><tr><th><?= $g === 'affective' ? 'Behaviour (affective)' : 'Skills (psychomotor)' ?></th><?php foreach (array_keys(\ExamCore\Services\ReportDetailsService::SCALE) as $n): ?><th class="w-7 text-center"><?= $n ?></th><?php endforeach; ?></tr></thead>
+                <tbody><?php foreach ($traits[$g] as $t): $r = $det['ratings'][$t['key']] ?? null; ?>
+                    <tr><td><?= e($t['label']) ?></td><?php foreach (array_keys(\ExamCore\Services\ReportDetailsService::SCALE) as $n): ?><td class="text-center font-bold"><?= $r === $n ? '✓' : '' ?></td><?php endforeach; ?></tr>
+                <?php endforeach; ?></tbody>
+            </table>
+        <?php endforeach; ?>
+        <?php if ($groups !== []): ?><p class="text-[10.5px] text-slate-600 <?= count($groups) === 2 ? 'sm:col-span-2' : '' ?>">Rating key: <?= e(implode(' · ', array_map(static fn ($n, $l) => $n . ' ' . $l, array_keys(\ExamCore\Services\ReportDetailsService::SCALE), \ExamCore\Services\ReportDetailsService::SCALE))) ?></p><?php endif; ?>
+    </section>
+    <?php endif; ?>
+
     <section class="mt-4 space-y-3">
-        <div class="rounded-lg border border-slate-300 p-3"><p class="rc-label">Class teacher's comment</p><p class="mt-1 min-h-[1.5em]"><?= e($rem['teacher_comment'] ?? ResultService::autoComment($row['average'] ?? null)) ?></p></div>
+        <div class="rounded-lg border border-slate-300 p-3"><p class="rc-label">Class teacher's comment<?= !empty($card['classTeacher']) ? ' · ' . e($card['classTeacher']) : '' ?></p><p class="mt-1 min-h-[1.5em]"><?= e($rem['teacher_comment'] ?? ResultService::autoComment($row['average'] ?? null)) ?></p></div>
         <div class="grid grid-cols-[1fr_auto] items-end gap-6 rounded-lg border border-slate-300 p-3">
             <div><p class="rc-label">Principal's comment</p><p class="mt-1 min-h-[1.5em]"><?= e($rem['principal_comment'] ?? ResultService::autoComment($row['average'] ?? null)) ?></p></div>
-            <div class="w-44 text-center"><div class="h-8 border-b border-slate-500"></div><p class="mt-1 text-[11px] text-slate-600"><?= e($set['principal_name'] ?: 'Principal') ?> · signature &amp; stamp</p></div>
+            <div class="w-44 text-center"><div class="rc-sign flex h-12 items-end justify-center border-b border-slate-500"><?php if ($signature !== ''): ?><img src="<?= e(url('/' . $signature)) ?>" alt="Principal's signature" class="max-h-11 max-w-full object-contain"><?php endif; ?></div><p class="mt-1 text-[11px] text-slate-600"><?= e($set['principal_name'] ?: 'Principal') ?> · signature &amp; stamp</p></div>
         </div>
     </section>
 

@@ -62,6 +62,9 @@ final class PaperController extends SchoolController
     public function printPaper(Request $request, array $parameters): Response
     {
         $exam = $this->exam($parameters);
+        if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam)) {
+            return $this->redirectTo('/school/exams/' . $exam['id'] . '/paper', 'This test uses your own printed question paper, so there is nothing to print here. Print the answer sheets.', 'warning');
+        }
         $versions = $this->paper->versions($this->schoolId(), $exam);
         $want = strtoupper((string) $request->query('version', 'A'));
         $selected = $want === 'ALL' ? $versions : array_intersect_key($versions, [$want => true]);

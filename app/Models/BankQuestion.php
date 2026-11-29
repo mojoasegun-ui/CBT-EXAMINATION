@@ -25,7 +25,7 @@ final class BankQuestion extends Model
      */
     public function search(?int $schoolId, array $f, int $page, int $perPage = 25): array
     {
-        $where = ['q.school_id <=> ?'];
+        $where = ['q.school_id <=> ?', 'q.key_only = 0'];
         $params = [$schoolId];
         foreach (['subject', 'status', 'difficulty', 'topic'] as $key) {
             if (($f[$key] ?? '') !== '') {
@@ -60,7 +60,7 @@ final class BankQuestion extends Model
     {
         return $this->row('SELECT q.*, u.name AS author_name, r.name AS reviewer_name, p.title AS passage_title, p.body AS passage_body FROM ' . $this->table('bank_questions') . ' q
             LEFT JOIN ' . $this->table('users') . ' u ON u.id = q.created_by LEFT JOIN ' . $this->table('users') . ' r ON r.id = q.reviewed_by
-            LEFT JOIN ' . $this->table('bank_passages') . ' p ON p.id = q.passage_id WHERE q.id = ? AND q.school_id <=> ?', [$id, $schoolId]);
+            LEFT JOIN ' . $this->table('bank_passages') . ' p ON p.id = q.passage_id WHERE q.id = ? AND q.school_id <=> ? AND q.key_only = 0', [$id, $schoolId]);
     }
 
     /** @param array<string, mixed> $data */
@@ -75,18 +75,18 @@ final class BankQuestion extends Model
     {
         $data = array_intersect_key($data, array_flip(self::FIELDS)) + ['updated_at' => self::now()];
         $sets = implode(', ', array_map(static fn ($c) => '`' . $c . '` = ?', array_keys($data)));
-        return $this->run('UPDATE ' . $this->table('bank_questions') . ' SET ' . $sets . ' WHERE id = ? AND school_id <=> ?', [...array_values($data), $id, $schoolId]);
+        return $this->run('UPDATE ' . $this->table('bank_questions') . ' SET ' . $sets . ' WHERE id = ? AND school_id <=> ? AND key_only = 0', [...array_values($data), $id, $schoolId]);
     }
 
     public function delete(?int $schoolId, int $id): int
     {
-        return $this->run('DELETE FROM ' . $this->table('bank_questions') . ' WHERE id = ? AND school_id <=> ?', [$id, $schoolId]);
+        return $this->run('DELETE FROM ' . $this->table('bank_questions') . ' WHERE id = ? AND school_id <=> ? AND key_only = 0', [$id, $schoolId]);
     }
 
     /** @return array<string, mixed>|null an existing question with the same normalised text */
     public function duplicateOf(?int $schoolId, string $fingerprint, int $exceptId = 0): ?array
     {
-        return $this->row('SELECT id, subject, status FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND fingerprint = ? AND id <> ? LIMIT 1', [$schoolId, $fingerprint, $exceptId]);
+        return $this->row('SELECT id, subject, status FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND fingerprint = ? AND id <> ? AND key_only = 0 LIMIT 1', [$schoolId, $fingerprint, $exceptId]);
     }
 
     /** @return list<array{subject: string, total: int, published: int, review: int, draft: int}> */
@@ -94,19 +94,19 @@ final class BankQuestion extends Model
     {
         return array_map(static fn (array $r): array => ['subject' => (string) $r['subject']] + array_map('intval', array_diff_key($r, ['subject' => 1])),
             $this->rows('SELECT subject, COUNT(*) AS total, SUM(status = \'published\') AS published, SUM(status = \'review\') AS review, SUM(status = \'draft\') AS draft
-                FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND status <> \'archived\' GROUP BY subject ORDER BY subject', [$schoolId]));
+                FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND status <> \'archived\' AND key_only = 0 GROUP BY subject ORDER BY subject', [$schoolId]));
     }
 
     /** @return list<string> subjects used in this bank */
     public function subjects(?int $schoolId): array
     {
-        return array_column($this->rows('SELECT DISTINCT subject FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? ORDER BY subject', [$schoolId]), 'subject');
+        return array_column($this->rows('SELECT DISTINCT subject FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND key_only = 0 ORDER BY subject', [$schoolId]), 'subject');
     }
 
     /** @return list<string> */
     public function topics(?int $schoolId, string $subject): array
     {
-        return array_column($this->rows('SELECT DISTINCT topic FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND subject = ? AND topic IS NOT NULL ORDER BY topic', [$schoolId, $subject]), 'topic');
+        return array_column($this->rows('SELECT DISTINCT topic FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND subject = ? AND topic IS NOT NULL AND key_only = 0 ORDER BY topic', [$schoolId, $subject]), 'topic');
     }
 
     /** Published questions per subject and topic, for the exam wizard's topic picker. @return array<string, array<string, int>> */
@@ -114,7 +114,7 @@ final class BankQuestion extends Model
     {
         $out = [];
         foreach ($this->rows('SELECT subject, COALESCE(NULLIF(topic, \'\'), \'\') AS topic, COUNT(*) AS n FROM ' . $this->table('bank_questions') . '
-            WHERE school_id <=> ? AND status = \'published\' GROUP BY subject, topic ORDER BY subject, topic', [$schoolId]) as $r) {
+            WHERE school_id <=> ? AND status = \'published\' AND key_only = 0 GROUP BY subject, topic ORDER BY subject, topic', [$schoolId]) as $r) {
             if ($r['topic'] !== '') {
                 $out[(string) $r['subject']][(string) $r['topic']] = (int) $r['n'];
             }
@@ -124,7 +124,7 @@ final class BankQuestion extends Model
 
     public function countByStatus(?int $schoolId, string $status): int
     {
-        return (int) $this->scalar('SELECT COUNT(*) FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND status = ?', [$schoolId, $status]);
+        return (int) $this->scalar('SELECT COUNT(*) FROM ' . $this->table('bank_questions') . ' WHERE school_id <=> ? AND status = ? AND key_only = 0', [$schoolId, $status]);
     }
 
     // ---- Passages -------------------------------------------------------------------------

@@ -72,6 +72,18 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
             </div>
         </fieldset>
 
+        <?php if (!empty($assessmentColumns)): $tag = (string) ($old['component'] ?? $exam['settings']['component'] ?? ''); ?>
+            <fieldset>
+                <legend class="label">Which assessment is this? <span class="label-hint">· its score goes into this column of the report card</span></legend>
+                <div class="ew-chips">
+                    <label class="ew-chip"><input type="radio" name="component" value="" <?= $tag === '' ? 'checked' : '' ?>><span>Decide from the kind of exam</span></label>
+                    <?php foreach ($assessmentColumns as $col): ?>
+                        <label class="ew-chip"><input type="radio" name="component" value="<?= e($col['key']) ?>" <?= $tag === $col['key'] ? 'checked' : '' ?>><span><?= e($col['label']) ?> · <?= (int) $col['max'] ?> marks</span></label>
+                    <?php endforeach; ?>
+                </div>
+            </fieldset>
+        <?php endif; ?>
+
         <fieldset>
             <legend class="label flex w-full items-center justify-between gap-3">Which classes? <button type="button" class="text-sm font-semibold text-brand" data-ew-all-classes>Select all</button></legend>
             <?= field_error($errors, 'classes') ?>
@@ -239,6 +251,7 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
                 </div>
             </details>
         </div>
+        <?php if (!empty($needsApproval)): ?><p class="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950/30 dark:text-amber-200"><?= icon('info', 'h-4 w-4 mt-0.5 shrink-0') ?><span>Your school asks an administrator to approve exams. <b>Send for approval</b> notifies them; students see the exam once it is approved.</span></p><?php endif; ?>
         <p class="flex items-start gap-2 rounded-2xl bg-soft p-4 text-sm text-muted"><?= icon('info', 'h-4 w-4 mt-0.5 shrink-0') ?><span><b class="text-ink">Publish now</b> makes the exam visible to the chosen classes (they get a notification). <b class="text-ink">Save as draft</b> keeps it hidden so you can finish later. You can unpublish any time before it starts.</span></p>
     </section>
 
@@ -249,7 +262,7 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
         <button type="button" class="btn btn-primary" data-ew-next>Next<?= icon('arrow-right', 'h-4 w-4') ?></button>
         <div class="ew-nav__final" data-ew-final>
             <button class="btn btn-secondary" name="publish_now" value="0"><span data-label>Save as draft</span></button>
-            <button class="btn btn-primary" name="publish_now" value="1"><?= icon('check') ?><span data-label>Publish now</span></button>
+            <button class="btn btn-primary" name="publish_now" value="1"><?= icon('check') ?><span data-label><?= !empty($needsApproval) ? 'Send for approval' : 'Publish now' ?></span></button>
         </div>
     </div>
 </form>

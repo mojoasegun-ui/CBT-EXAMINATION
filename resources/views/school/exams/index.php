@@ -6,7 +6,10 @@ $tabs = ['live' => 'Live now', 'upcoming' => 'Upcoming', 'draft' => 'Drafts', 'p
 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
     <div><p class="eyebrow">Exams</p><h1 class="mt-2 font-display text-[30px] font-semibold text-ink">Exams &amp; schedule</h1>
         <p class="mt-1 text-sm text-muted">Build exams from your question bank, choose classes and a time window, then publish.</p></div>
-    <a href="<?= e(url('/school/exams/create')) ?>" class="btn btn-primary"><?= icon('plus') ?>New exam</a>
+    <div class="flex flex-wrap gap-2">
+        <a href="<?= e(url('/school/exams/quick-paper')) ?>" class="btn btn-secondary" title="Your own printed paper: type only the answers, then scan the sheets"><?= icon('list-checks') ?>Quick paper test</a>
+        <a href="<?= e(url('/school/exams/create')) ?>" class="btn btn-primary"><?= icon('plus') ?>New exam</a>
+    </div>
 </div>
 <nav class="tabs mt-6 max-w-full" aria-label="Exam status">
     <?php foreach ($tabs as $key => $label): ?>

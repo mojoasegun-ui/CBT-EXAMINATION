@@ -5,6 +5,7 @@ $v = static fn (string $k): string => (string) ($old[$k] ?? $school[$k] ?? '');
 ?>
 <div><p class="eyebrow">School</p><h1 class="mt-2 font-display text-[30px] font-semibold text-ink">Profile &amp; branding</h1>
     <p class="mt-1 text-sm text-muted">Shown on your portal, students’ screens and result slips. The school name and web address are managed by your platform provider.</p></div>
+<?php $active = 'profile'; require __DIR__ . '/../partials/school/settings-tabs.php'; ?>
 <div class="mt-6 grid gap-6 lg:grid-cols-3">
     <form method="post" action="<?= e(url('/school/settings')) ?>" class="card lg:col-span-2" data-submit-once novalidate>
         <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">

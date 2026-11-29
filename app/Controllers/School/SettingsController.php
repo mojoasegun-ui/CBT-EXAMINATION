@@ -39,6 +39,25 @@ final class SettingsController extends SchoolController
         return $this->page($request, 'school/settings', $this->base('School profile') + ['states' => SchoolService::NIGERIAN_STATES]);
     }
 
+    /** Exam rules: approvals for teachers' exams and questions, and what is waiting now. */
+    public function rules(Request $request): Response
+    {
+        $rules = $this->service(\ExamCore\Services\ExamRulesService::class);
+        return $this->page($request, 'school/settings-rules', $this->base('Exam rules') + [
+            'rules' => $rules->rules($this->schoolId()), 'pendingExams' => $rules->pending($this->schoolId()),
+            'pendingQuestions' => $this->service(\ExamCore\Models\BankQuestion::class)->countByStatus($this->schoolId(), 'review'),
+        ]);
+    }
+
+    public function saveRules(Request $request): Response
+    {
+        $this->service(\ExamCore\Services\ExamRulesService::class)->save($this->schoolId(), [
+            'exam_approval' => $request->input('exam_approval') === '1', 'question_review' => $request->input('question_review') === '1',
+            'reminders' => $request->input('reminders') === '1',
+        ]);
+        return $this->redirectTo('/school/settings/rules', 'Exam rules saved. They apply to teachers straight away.');
+    }
+
     public function update(Request $request): Response
     {
         $school = $this->tenant->school();

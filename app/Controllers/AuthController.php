@@ -53,6 +53,7 @@ final class AuthController extends PortalController
     public function consoleLogin(Request $request): Response
     {
         $email = trim((string) $request->input('email', ''));
+        $this->guard->wantRemember($request->input('remember') === '1');
         $result = $this->auth->attemptOwner($email, (string) $request->input('password', ''), $request->ip());
         return $this->afterAttempt($result, '/console/login', $email, (string) $request->input('next', ''), '/console');
     }
@@ -76,6 +77,7 @@ final class AuthController extends PortalController
     public function schoolLogin(Request $request): Response
     {
         $email = trim((string) $request->input('email', ''));
+        $this->guard->wantRemember($request->input('remember') === '1');
         [$result, $choices] = $this->auth->attemptStaff($email, (string) $request->input('password', ''), $request->ip());
         if ($result['status'] === 'choose') {
             $this->session->set(self::CHOICES, ['ids' => array_map(static fn (array $u): int => (int) $u['id'], $choices), 'at' => time()]);

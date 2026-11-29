@@ -142,7 +142,7 @@ $badge = ['draft' => 'badge-gray', 'review' => 'badge-amber', 'published' => 'ba
                     <button class="btn btn-primary btn-lg w-full"><?= icon('check') ?><span data-label>Save changes</span></button>
                 <?php else: ?>
                     <div class="flex gap-2 lg:flex-col">
-                        <button name="intent" value="submit" class="btn btn-primary btn-lg flex-1 lg:w-full"><?= icon('check') ?><span data-label><?= $canReview ? 'Save and publish' : 'Save and send for review' ?></span></button>
+                        <button name="intent" value="submit" class="btn btn-primary btn-lg flex-1 lg:w-full"><?= icon('check') ?><span data-label><?= !empty($canPublish) ? 'Save and publish' : 'Save and send for review' ?></span></button>
                         <button name="intent" value="draft" class="btn btn-secondary lg:w-full">Draft</button>
                     </div>
                     <label class="flex items-center justify-center gap-2 text-xs text-muted"><input type="checkbox" class="checkbox" name="after" value="another" checked>Start another question after saving</label>
@@ -161,7 +161,7 @@ $badge = ['draft' => 'badge-gray', 'review' => 'badge-amber', 'published' => 'ba
         <div class="mt-4 flex flex-wrap items-start gap-2">
             <?php
             $actions = [];
-            if ($question['status'] === 'draft' && $canEdit) { $actions[] = ['submit', $canReview ? 'Send to review queue' : 'Send for review', 'btn-secondary']; }
+            if ($question['status'] === 'draft' && $canEdit) { $actions[] = ['submit', $canReview ? 'Send to review queue' : (!empty($canPublish) ? 'Publish' : 'Send for review'), !empty($canPublish) && !$canReview ? 'btn-primary' : 'btn-secondary']; }
             if ($canReview && in_array($question['status'], ['draft', 'review'], true)) { $actions[] = ['approve', 'Approve & publish', 'btn-primary']; }
             if ($canReview && $question['status'] !== 'archived') { $actions[] = ['archive', 'Archive', 'btn-ghost']; }
             if ($canReview && $question['status'] === 'archived') { $actions[] = ['restore', 'Restore as draft', 'btn-secondary']; }

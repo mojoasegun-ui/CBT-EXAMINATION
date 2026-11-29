@@ -40,4 +40,15 @@ abstract class SchoolController extends PortalController
     {
         return ['area' => 'school', 'title' => $title];
     }
+
+    /**
+     * Every school page shows the school menu. Some pages (paper hub, scanner, monitor, results…) pass their data without
+     * base(), and the layout's fallback is the Owner Console menu, so the area defaults to "school" here.
+     *
+     * @param array<string, mixed> $data
+     */
+    protected function page(\ExamCore\Core\Request $request, string $template, array $data = [], string $layout = 'layouts/portal', int $status = 200): \ExamCore\Core\Response
+    {
+        return parent::page($request, $template, $data + ['area' => 'school'], $layout, $status);
+    }
 }

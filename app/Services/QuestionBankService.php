@@ -138,12 +138,143 @@ final class QuestionBankService
         if (count($rows) < 2) {
             throw new RuntimeException('The file is empty. Download the template to see the layout.');
         }
+        return $this->importRows($schoolId, $userId, $rows, $fileName, $allowedSubjects, $defaultSubject, $status, $source);
+    }
+
+    /**
+     * Questions pasted as text (from ChatGPT, Word, a website or a spreadsheet). Same checks as a file import.
+     *
+     * @param list<string>|null $allowedSubjects
+     * @return array{created: int, duplicates: int, errors: list<array{row: int, messages: list<string>}>}
+     */
+    public function importPaste(?int $schoolId, int $userId, string $text, ?array $allowedSubjects, string $defaultSubject, string $status, string $source): array
+    {
+        $rows = self::parsePaste($text);
+        if (count($rows) < 2) {
+            throw new RuntimeException('No questions were found in the pasted text. Paste a table with Question, Option A–D and Answer columns, or numbered questions with their options and "Answer: B".');
+        }
+        // Rows are numbered like questions here: the first question is "row 1".
+        return $this->importRows($schoolId, $userId, $rows, 'pasted text', $allowedSubjects, $defaultSubject, $status, $source, 1);
+    }
+
+    /**
+     * Turn pasted text into rows (first row = headers). Understands, in this order:
+     *  - a Markdown table (what ChatGPT shows), with or without the |---| line;
+     *  - tab-separated rows (copied from a ChatGPT table on screen, Word, Excel, Google Sheets);
+     *  - comma-separated rows with a header line;
+     *  - numbered questions: "1. Question", "A. option" (one per line or several on a line), "Answer: B", "Explanation: …".
+     *
+     * @return list<list<string>>
+     */
+    public static function parsePaste(string $text): array
+    {
+        $text = str_replace(["\r\n", "\r", "\u{200B}", "\u{FEFF}", "\u{00A0}"], ["\n", "\n", '', '', ' '], $text);
+        $lines = array_values(array_filter(array_map('rtrim', explode("\n", trim($text))), static fn (string $l): bool => trim($l) !== ''));
+        if ($lines === []) {
+            return [];
+        }
+        $piped = array_filter($lines, static fn (string $l): bool => substr_count($l, '|') >= 2);
+        if (count($piped) >= 2 && count($piped) >= count($lines) * 0.6) {
+            $rows = [];
+            foreach ($piped as $line) {
+                $line = trim($line);
+                if (preg_match('/^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/', $line)) {
+                    continue; // the |---|---| line under the headers
+                }
+                $rows[] = array_map('trim', explode('|', trim($line, '|')));
+            }
+            return $rows;
+        }
+        $tabbed = array_filter($lines, static fn (string $l): bool => str_contains($l, "\t"));
+        if (count($tabbed) >= 2 && count($tabbed) >= count($lines) * 0.6) {
+            return array_values(array_map(static fn (string $l): array => array_map('trim', explode("\t", $l)), $tabbed));
+        }
+        if (substr_count($lines[0], ',') >= 2 && preg_match('/question/i', $lines[0])) {
+            return array_map(static fn (string $l): array => array_map('trim', str_getcsv($l, ',', '"', '\\')), $lines);
+        }
+        return self::parseNumbered($lines);
+    }
+
+    /** "1. Question / A. x / B. y / Answer: B" blocks into rows. @param list<string> $lines @return list<list<string>> */
+    private static function parseNumbered(array $lines): array
+    {
+        $questions = [];
+        $current = null;
+        $push = static function () use (&$questions, &$current): void {
+            if ($current !== null && trim($current['body']) !== '') {
+                $questions[] = $current;
+            }
+            $current = null;
+        };
+        foreach ($lines as $raw) {
+            // Markdown bold/italics markers, headings and quotes: "**2.** Which…" -> "2. Which…"
+            $line = trim(preg_replace('/\*\*|__|^[#>\s]+/u', '', $raw) ?? $raw);
+            if ($line === '') {
+                continue;
+            }
+            if (preg_match('/^(?:correct\s+)?(?:answer|ans|key)\s*[:.\-–]\s*\(?([A-Ea-e])\b/iu', $line, $m)) {
+                if ($current !== null) {
+                    $current['answer'] = strtoupper($m[1]);
+                }
+                continue;
+            }
+            if (preg_match('/^(?:correct\s+)?(?:answer|ans|key)\s*[:.\-–]\s*\?/iu', $line)) {
+                continue; // "Answer: ?" = not known; the row will ask for it
+            }
+            if (preg_match('/^(?:explanation|solution|reason)\s*[:.\-–]\s*(.+)$/iu', $line, $m)) {
+                if ($current !== null) {
+                    $current['explanation'] = trim($m[1]);
+                }
+                continue;
+            }
+            // One or more options on the line: "A. 2  B. 4" / "(c) six" / "D) eight"
+            if (preg_match('/^\(?([A-Ea-e])[.)]\s+\S/u', $line) && $current !== null) {
+                $parts = preg_split('/(?:^|\s{1,})\(?([A-E])[.)]\s+/u', ' ' . $line, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY) ?: [];
+                if (count($parts) < 2) { // lower-case single option, e.g. "a) two"
+                    preg_match('/^\(?([A-Ea-e])[.)]\s+(.+)$/u', $line, $m);
+                    $parts = [strtoupper($m[1]), $m[2]];
+                }
+                for ($i = 0; $i + 1 < count($parts); $i += 2) {
+                    $current['options'][strtoupper(trim($parts[$i]))] = trim($parts[$i + 1]);
+                }
+                continue;
+            }
+            if (preg_match('/^(?:q(?:uestion)?\s*)?(\d{1,3})\s*[.):\-]\s*(.+)$/iu', $line, $m)) {
+                $push();
+                $current = ['body' => trim($m[2]), 'options' => [], 'answer' => '', 'explanation' => ''];
+                continue;
+            }
+            if ($current !== null && $current['options'] === []) {
+                $current['body'] .= "\n" . $line; // question text over several lines
+            }
+        }
+        $push();
+        if ($questions === []) {
+            return [];
+        }
+        $rows = [['Question', 'Option A', 'Option B', 'Option C', 'Option D', 'Option E', 'Answer', 'Explanation']];
+        foreach ($questions as $q) {
+            $rows[] = [$q['body'], $q['options']['A'] ?? '', $q['options']['B'] ?? '', $q['options']['C'] ?? '', $q['options']['D'] ?? '', $q['options']['E'] ?? '', $q['answer'], $q['explanation']];
+        }
+        return $rows;
+    }
+
+    /**
+     * Validate and insert rows (first row = headers) in one transaction.
+     *
+     * @param list<list<string>> $rows
+     * @param list<string>|null $allowedSubjects
+     * @return array{created: int, duplicates: int, errors: list<array{row: int, messages: list<string>}>}
+     */
+    private function importRows(?int $schoolId, int $userId, array $rows, string $label, ?array $allowedSubjects, string $defaultSubject, string $status, string $source, int $firstRow = 2): array
+    {
         if (count($rows) - 1 > self::MAX_IMPORT) {
-            throw new RuntimeException('Import at most ' . number_format(self::MAX_IMPORT) . ' questions per file.');
+            throw new RuntimeException('Import at most ' . number_format(self::MAX_IMPORT) . ' questions at a time.');
         }
         $map = [];
         foreach (array_shift($rows) as $i => $title) {
-            $key = strtolower(preg_replace('/[^a-z0-9]/i', '', $title) ?? '');
+            // "Correct answer (just the letter)" -> "correctanswer"
+            $key = strtolower(preg_replace('/[^a-z0-9]/i', '', preg_replace('/\(.*?\)|\[.*?\]/', '', (string) $title) ?? '') ?? '');
             foreach (self::HEADERS as $field => $aliases) {
                 if (!isset($map[$field]) && in_array($key, $aliases, true)) {
                     $map[$field] = $i;
@@ -169,9 +300,10 @@ final class QuestionBankService
             $input['difficulty'] = strtolower((string) ($input['difficulty'] ?? ''));
             $input['level'] = strtolower((string) ($input['level'] ?? ''));
             $input['exam_body'] = strtoupper((string) ($input['exam_body'] ?? ''));
+            $input = self::tidyRow($input);
             $check = $this->validate($schoolId, $input, $allowedSubjects);
             if ($check['errors'] !== []) {
-                $errors[] = ['row' => $index + 2, 'messages' => array_values(array_unique($check['errors']))];
+                $errors[] = ['row' => $index + $firstRow, 'messages' => array_values(array_unique($check['errors']))];
                 continue;
             }
             $fp = $check['data']['fingerprint'];
@@ -188,9 +320,41 @@ final class QuestionBankService
             }
         });
         if ($valid !== []) {
-            $this->audit->record('bank.import', 'Imported ' . count($valid) . ' question(s) from ' . $fileName, meta: ['duplicates' => $duplicates], schoolId: $schoolId);
+            $this->audit->record('bank.import', 'Imported ' . count($valid) . ' question(s) from ' . $label, meta: ['duplicates' => $duplicates], schoolId: $schoolId);
         }
         return ['created' => count($valid), 'duplicates' => $duplicates, 'errors' => $errors];
+    }
+
+    /**
+     * Forgiving clean-up of one imported row, before the normal checks:
+     *  - question "12. What is…" -> "What is…";  option A "A. 2^5" -> "2^5" (only its own letter is removed);
+     *  - answer "B", "b", "(B)", "Option B", "B. 2^5" -> "B"; an answer written out in full is matched to its option.
+     *
+     * @param array<string, mixed> $in
+     * @return array<string, mixed>
+     */
+    public static function tidyRow(array $in): array
+    {
+        if (isset($in['body'])) {
+            $in['body'] = preg_replace('/^\s*(?:q(?:uestion)?\s*)?\d{1,3}\s*[.)]\s+/iu', '', (string) $in['body']) ?? (string) $in['body'];
+        }
+        foreach (['a', 'b', 'c', 'd', 'e'] as $l) {
+            if (isset($in['option_' . $l])) {
+                $in['option_' . $l] = preg_replace('/^\s*\(?' . $l . '[.)]\s+/iu', '', (string) $in['option_' . $l]) ?? (string) $in['option_' . $l];
+            }
+        }
+        $answer = trim((string) ($in['correct_option'] ?? ''));
+        if (preg_match('/^(?:option\s*)?\(?([A-E])\)?(?:[\s.):\-–].*)?$/isu', $answer, $m)) {
+            $in['correct_option'] = strtoupper($m[1]);
+        } elseif ($answer !== '') {
+            foreach (['a', 'b', 'c', 'd', 'e'] as $l) {
+                if (mb_strtolower(trim((string) ($in['option_' . $l] ?? ''))) === mb_strtolower($answer)) {
+                    $in['correct_option'] = strtoupper($l);
+                    break;
+                }
+            }
+        }
+        return $in;
     }
 
     public function template(string $subject): string

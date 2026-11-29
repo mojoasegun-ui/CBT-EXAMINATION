@@ -66,6 +66,13 @@ final class PaperService
         foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $row) {
             $saved[$row['version']] = json_decode((string) $row['items'], true) ?: [];
         }
+        // Answer-key tests: the versions ARE the teacher's typed keys. Never rebuild them from the bank.
+        if (AnswerKeyService::isKeyOnly($exam)) {
+            if ($regenerate) {
+                throw new HttpException(422, 'This test uses your own printed question paper. To change it, edit the answer key.');
+            }
+            return $saved;
+        }
         if (!$regenerate && $saved !== [] && array_keys($saved) === $letters) {
             return $saved;
         }

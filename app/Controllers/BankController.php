@@ -70,8 +70,11 @@ final class BankController extends PortalController
         if ($check['errors'] !== []) {
             return $this->backWithErrors('/' . $area . '/bank/create', $check['errors'], $this->input($request));
         }
-        $status = $request->input('intent') === 'submit' ? ($this->canReview() ? 'published' : 'review') : 'draft';
+        $status = $request->input('intent') === 'submit' ? ($this->canPublish($schoolId) ? 'published' : 'review') : 'draft';
         $id = $this->service->create($schoolId, (int) $this->guard->id(), $check['data'], $status);
+        if ($status === 'review') {
+            $this->askForReview($schoolId, 1);
+        }
         $this->handleImage($request, $schoolId, $id, null);
         $next = $request->input('after') === 'another' ? '/' . $area . '/bank/create?subject=' . rawurlencode($check['data']['subject']) . '&topic=' . rawurlencode((string) $check['data']['topic']) : '/' . $area . '/bank/' . $id;
         return $this->redirectTo($next, trim(['draft' => 'Saved as a draft.', 'review' => 'Saved and sent for review.', 'published' => 'Saved and published.'][$status] . ' ' . $this->toPractice($schoolId, $id)));
@@ -115,8 +118,24 @@ final class BankController extends PortalController
         if ($action === 'submit' && !$this->canEdit($question)) {
             throw HttpException::forbidden();
         }
+        // School turned question review off: a teacher's "submit" publishes straight away.
+        $direct = $action === 'submit' && !$this->canReview() && $this->canPublish($schoolId);
         try {
-            $message = $this->service->transition($schoolId, (int) $question['id'], $action, $this->canReview(), (int) $this->guard->id(), trim((string) $request->input('note', '')));
+            $message = $direct
+                ? $this->service->transition($schoolId, (int) $question['id'], 'approve', true, (int) $this->guard->id())
+                : $this->service->transition($schoolId, (int) $question['id'], $action, $this->canReview(), (int) $this->guard->id(), trim((string) $request->input('note', '')));
+            if ($action === 'submit' && !$direct) {
+                $this->askForReview($schoolId, 1);
+            }
+            // The author hears back when someone else approves or returns their question.
+            $author = (int) ($question['created_by'] ?? 0);
+            if ($schoolId !== null && in_array($action, ['approve', 'reject'], true) && $author > 0 && $author !== (int) $this->guard->id()) {
+                $note = trim((string) $request->input('note', ''));
+                $this->service(\ExamCore\Services\ExamRulesService::class)->notifyUser($author, $schoolId, 'approval',
+                    $action === 'approve' ? 'Question approved' : 'Question sent back',
+                    $action === 'approve' ? 'Your ' . $question['subject'] . ' question is published and ready for exams.' : 'Your ' . $question['subject'] . ' question needs changes' . ($note !== '' ? ': ' . mb_substr($note, 0, 120) : '.'),
+                    '/school/bank/' . $question['id']);
+            }
         } catch (RuntimeException $exception) {
             return $this->redirectTo('/' . $area . '/bank/' . $question['id'], $exception->getMessage(), 'error');
         }
@@ -142,7 +161,9 @@ final class BankController extends PortalController
     public function importForm(Request $request): Response
     {
         [$schoolId, $area] = $this->scope($request);
-        return $this->page($request, 'bank/import', $this->base($area, 'Import questions') + ['subjectList' => $this->subjectList($schoolId), 'result' => $this->session->pull('import_result')]);
+        return $this->page($request, 'bank/import', $this->base($area, 'Import questions') + ['subjectList' => $this->subjectList($schoolId), 'result' => $this->session->pull('import_result'),
+            'pasteText' => (string) $this->session->pull('paste_text', ''), 'tab' => $request->query('tab') === 'paste' ? 'paste' : 'file',
+            'subject' => (string) $request->query('subject', '')]);
     }
 
     public function template(Request $request): Response
@@ -156,18 +177,33 @@ final class BankController extends PortalController
     {
         [$schoolId, $area] = $this->scope($request);
         $file = $request->file('file');
-        if ($file === null) {
-            return $this->redirectTo('/' . $area . '/bank/import', 'Choose an Excel or CSV file.', 'error');
+        $paste = trim((string) $request->input('paste', ''));
+        $pasting = $file === null && $paste !== '';
+        $back = '/' . $area . '/bank/import' . ($pasting ? '?tab=paste' : '');
+        if ($file === null && !$pasting) {
+            return $this->redirectTo($back, $request->input('mode') === 'paste' ? 'Paste your questions into the box first.' : 'Choose an Excel or CSV file.', 'error');
         }
-        $status = $request->input('status') === 'published' && $this->canReview() ? 'published' : ($request->input('status') === 'draft' ? 'draft' : 'review');
+        $status = $request->input('status') === 'published' && $this->canPublish($schoolId) ? 'published' : ($request->input('status') === 'draft' ? 'draft' : 'review');
         $source = array_key_exists((string) $request->input('source'), BankQuestion::SOURCES) ? (string) $request->input('source') : 'teacher';
         try {
-            $result = $this->service->import($schoolId, (int) $this->guard->id(), $file['tmp_name'], $file['name'], $this->allowedSubjects($schoolId), (string) $request->input('subject', ''), $status, $source);
+            $result = $pasting
+                ? $this->service->importPaste($schoolId, (int) $this->guard->id(), mb_substr($paste, 0, 400_000), $this->allowedSubjects($schoolId), (string) $request->input('subject', ''), $status, $source)
+                : $this->service->import($schoolId, (int) $this->guard->id(), $file['tmp_name'], $file['name'], $this->allowedSubjects($schoolId), (string) $request->input('subject', ''), $status, $source);
         } catch (RuntimeException $exception) {
-            return $this->redirectTo('/' . $area . '/bank/import', $exception->getMessage(), 'error');
+            if ($pasting) {
+                $this->session->flash('paste_text', mb_substr($paste, 0, 60_000)); // keep what they pasted so they can fix it
+            }
+            return $this->redirectTo($back, $exception->getMessage(), 'error');
         }
-        $this->session->flash('import_result', $result);
-        return $this->redirectTo('/' . $area . '/bank/import', sprintf('%d question(s) imported, %d duplicate(s) skipped, %d row(s) need fixing.', $result['created'], $result['duplicates'], count($result['errors'])),
+        if ($status === 'review' && $result['created'] > 0) {
+            $this->askForReview($schoolId, $result['created']);
+        }
+        $this->session->flash('import_result', $result + ['pasted' => $pasting]);
+        if ($pasting && $result['errors'] !== []) {
+            $this->session->flash('paste_text', mb_substr($paste, 0, 60_000));
+        }
+        $noun = $pasting ? 'question' : 'row';
+        return $this->redirectTo($back, sprintf('%d question(s) imported, %d duplicate(s) skipped, %d %s(s) need fixing.', $result['created'], $result['duplicates'], count($result['errors']), $noun),
             $result['created'] > 0 ? 'success' : 'warning');
     }
 
@@ -265,12 +301,30 @@ final class BankController extends PortalController
 
     private function base(string $area, string $title): array
     {
-        return ['area' => $area, 'title' => $title, 'canReview' => $this->canReview(), 'userId' => (int) $this->guard->id()];
+        $schoolId = $area === 'school' ? $this->service(TenantContext::class)->id() : null;
+        return ['area' => $area, 'title' => $title, 'canReview' => $this->canReview(), 'canPublish' => $this->canPublish($schoolId), 'userId' => (int) $this->guard->id()];
     }
 
     private function canReview(): bool
     {
         return in_array($this->guard->role(), [User::ROLE_OWNER, User::ROLE_SCHOOL_ADMIN, User::ROLE_REVIEWER], true);
+    }
+
+    /** Reviewers always; teachers too when the school turned question review off (Exam rules). */
+    private function canPublish(?int $schoolId): bool
+    {
+        return $this->canReview() || ($schoolId !== null && $this->service(\ExamCore\Services\ExamRulesService::class)->canPublishQuestions($schoolId, (string) $this->guard->role()));
+    }
+
+    /** Tell the school's admins and reviewers that questions are waiting. */
+    private function askForReview(?int $schoolId, int $count): void
+    {
+        if ($schoolId === null || $this->canReview()) {
+            return;
+        }
+        $who = (string) ($this->guard->user()['name'] ?? 'A teacher');
+        $this->service(\ExamCore\Services\ExamRulesService::class)->notifyAdmins($schoolId, 'approval', 'Questions to review',
+            $who . ' sent ' . $count . ' question' . ($count === 1 ? '' : 's') . ' for review. Tap to check them.', '/school/bank?status=review', true);
     }
 
     /** @param array<string, mixed> $question */

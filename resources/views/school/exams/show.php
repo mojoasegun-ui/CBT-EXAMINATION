@@ -11,11 +11,20 @@ $act = static fn (string $action, string $label, string $class, string $confirm 
 <a href="<?= e(url('/school/exams')) ?>" class="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink"><?= icon('arrow-left', 'h-4 w-4') ?>Exams</a>
 <div class="mt-3 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
     <div><div class="flex flex-wrap items-center gap-3"><h1 class="font-display text-[30px] font-semibold text-ink"><?= e($exam['title']) ?></h1><span class="badge badge-dot <?= $stateBadge[0] ?>"><?= $stateBadge[1] ?></span></div>
-        <p class="mt-1 text-sm text-muted"><?= e(SchoolExam::TYPES[$exam['type']] ?? $exam['type']) ?> · <?= e(local_date($exam['starts_at'], 'D j M Y, g:i a')) ?> – <?= e(local_date($exam['ends_at'], 'g:i a')) ?> · <?= (int) $exam['duration_minutes'] ?> minutes</p></div>
+        <?php if (!empty($assessmentColumns)): $colKey = \ExamCore\Services\ResultService::componentFor($exam['settings'], (string) $exam['type'], $assessmentColumns); $colRow = array_values(array_filter($assessmentColumns, static fn ($c) => $c['key'] === $colKey))[0] ?? null; ?>
+            <?php if ($colRow !== null): ?><p class="mt-2"><span class="badge badge-blue"><?= icon('list-checks', 'h-3.5 w-3.5') ?>Counts as <?= e($colRow['label']) ?> · <?= (int) $colRow['max'] ?> marks</span></p><?php endif; ?>
+        <?php endif; ?>
+        <p class="mt-1 text-sm text-muted"><?= e(SchoolExam::TYPES[$exam['type']] ?? $exam['type']) ?> ·<?= e(local_date($exam['starts_at'], 'D j M Y, g:i a')) ?> – <?= e(local_date($exam['ends_at'], 'g:i a')) ?> · <?= (int) $exam['duration_minutes'] ?> minutes</p></div>
     <div class="flex flex-wrap gap-2">
+        <?php if (\ExamCore\Services\AnswerKeyService::isKeyOnly($exam) && $state !== 'cancelled'): ?><a class="btn btn-secondary" href="<?= e(url('/school/exams/' . $exam['id'] . '/answer-key')) ?>"><?= icon('key') ?>Answer key</a><?php endif; ?>
+        <?php $waiting = ($approval['requested_at'] ?? null) !== null; ?>
         <?php if ($state === 'draft'): ?>
             <a class="btn btn-secondary" href="<?= e(url('/school/exams/' . $exam['id'] . '/edit')) ?>"><?= icon('sliders') ?>Edit</a>
-            <?= $act('publish', 'Publish', 'btn-primary') ?>
+            <?php if (!empty($needsApproval)): ?>
+                <?php if (!$waiting): ?><?= $act('publish', 'Send for approval', 'btn-primary') ?><?php endif; ?>
+            <?php elseif (!$waiting): ?>
+                <?= $act('publish', 'Publish', 'btn-primary') ?>
+            <?php endif; ?>
         <?php elseif ($state === 'upcoming'): ?>
             <?= $act('unpublish', 'Unpublish to edit', 'btn-secondary') ?>
             <?= $act('cancel', 'Cancel exam', 'btn-danger-soft', 'Students will no longer see this exam.') ?>
@@ -26,6 +35,29 @@ $act = static fn (string $action, string $label, string $class, string $confirm 
         <?= $act('duplicate', 'Duplicate', 'btn-ghost') ?>
     </div>
 </div>
+
+<?php if ($state === 'draft' && $waiting): ?>
+    <section class="mt-6 rounded-3xl border border-amber-300 bg-amber-50 p-5 dark:border-amber-800 dark:bg-amber-950/30">
+        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <p class="flex items-start gap-3 text-sm text-amber-900 dark:text-amber-200"><?= icon('clock', 'mt-0.5 h-5 w-5 shrink-0') ?>
+                <span><b><?= e($approval['requester'] ?? 'A teacher') ?></b> asked to publish this exam <?= e(time_ago((string) $approval['requested_at'])) ?>.
+                <?= !empty($isAdmin) ? 'Check the details and readiness below, then approve or send it back.' : 'An administrator has been notified; you will get a notification when it is approved.' ?></span></p>
+            <?php if (!empty($isAdmin)): ?>
+                <div class="flex flex-wrap gap-2">
+                    <?= $act('approve', 'Approve & publish', 'btn-primary') ?>
+                    <form method="post" action="<?= e(url('/school/exams/' . $exam['id'] . '/action')) ?>" class="flex flex-wrap gap-2">
+                        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>"><input type="hidden" name="action" value="decline">
+                        <input class="input min-w-[12rem]" name="note" maxlength="255" placeholder="Reason (optional)" aria-label="Reason for sending it back">
+                        <button class="btn btn-secondary">Send back</button>
+                    </form>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+<?php elseif ($state === 'draft' && !empty($approval['note'])): ?>
+    <p class="mt-6 flex items-start gap-2 rounded-2xl bg-red-50 p-4 text-sm text-red-800 dark:bg-red-950/30 dark:text-red-200"><?= icon('alert-circle', 'mt-0.5 h-4 w-4 shrink-0') ?>
+        <span><b>Sent back by the administrator:</b> <?= e((string) $approval['note']) ?></span></p>
+<?php endif; ?>
 
 <div class="mt-6 grid gap-6 lg:grid-cols-3">
     <section class="card lg:col-span-2">

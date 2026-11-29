@@ -51,6 +51,8 @@ return [
     'Assessment' => [
         ['key' => 'bank', 'label' => 'Question bank', 'icon' => 'library', 'path' => '/school/bank'],
         ['key' => 'exams', 'label' => 'Exams & schedule', 'icon' => 'calendar', 'path' => '/school/exams'],
+        ['key' => 'scores', 'label' => 'Score sheet', 'icon' => 'list-checks', 'path' => '/school/scores'],
+        ['key' => 'class-report', 'label' => 'Class report entries', 'icon' => 'file-text', 'path' => '/school/class-report'],
         ['key' => 'results', 'label' => 'Results & report cards', 'icon' => 'chart', 'path' => '/school/results'],
         ['key' => 'pins', 'label' => 'Result PINs & scratch cards', 'icon' => 'key', 'path' => null, 'parity' => 'generate_pins, pin_pay_init, result_pins, check_result',
             'blurb' => 'Sell or hand out result-checking PINs so parents can view results themselves.',

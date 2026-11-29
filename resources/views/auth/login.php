@@ -18,6 +18,7 @@ if ($area !== 'console'):
         <div class="si-field<?= $hasError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('lock', 'h-5 w-5') ?></span>
             <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password" <?= $hasError ? 'aria-invalid="true"' : '' ?>>
             <button type="button" class="si-eye" data-toggle-password="password" aria-label="Show password"><?= icon('eye', 'h-5 w-5') ?></button></div>
+        <?php $rememberDefault = true; require __DIR__ . '/../partials/remember-me.php'; ?>
         <button type="submit" class="si-btn"><span data-label>Sign In</span><?= icon('arrow-right', 'h-5 w-5') ?></button>
     </form>
     <p class="si-help"><a href="<?= e(url('/forgot-password')) ?>">Forgot your password?</a></p>
@@ -49,6 +50,7 @@ if ($area !== 'console'):
         </div>
     </div>
 
+    <?php $rememberDefault = false; require __DIR__ . '/../partials/remember-me.php'; ?>
     <button type="submit" class="btn btn-primary btn-lg w-full">
         <span data-label>Sign in</span><?= icon('arrow-right') ?>
     </button>

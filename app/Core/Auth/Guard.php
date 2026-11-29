@@ -5,6 +5,7 @@ namespace ExamCore\Core\Auth;
 
 use ExamCore\Core\Session;
 use ExamCore\Models\User;
+use ExamCore\Services\Auth\SessionPolicy;
 
 /**
  * Who is logged in for this request.
@@ -21,7 +22,10 @@ final class Guard
     private ?array $user = null;
     private bool $loaded = false;
 
-    public function __construct(private readonly Session $session, private readonly User $users)
+    /** Set from the sign-in form ("Keep me signed in on this device"); read once when the sign-in completes. */
+    public const REMEMBER = '_remember_wanted';
+
+    public function __construct(private readonly Session $session, private readonly User $users, private readonly SessionPolicy $policy)
     {
     }
 
@@ -72,8 +76,19 @@ final class Guard
         $this->session->regenerate();
         $this->session->remove(self::PENDING_2FA);
         $this->session->set(self::KEY, ['uid' => (int) $user['id'], 'fp' => self::fingerprint($user), 'at' => time()]);
+        // How long it lasts: the platform owner's choice for this kind of user, and whether the box was ticked.
+        $remember = $this->session->get(self::REMEMBER) === true;
+        $this->session->remove(self::REMEMBER);
+        $rule = $this->policy->forRole((string) ($user['role'] ?? ''));
+        $this->session->applyLifetime($remember ? $rule['keep'] * 86400 : 0, $rule['idle'] * 60);
         $this->user = $user;
         $this->loaded = true;
+    }
+
+    /** Remember the sign-in form's "keep me signed in" choice until the sign-in completes (it may need a two-step code first). */
+    public function wantRemember(bool $remember): void
+    {
+        $this->session->set(self::REMEMBER, $remember);
     }
 
     /** Password was right but a second factor is still required. */

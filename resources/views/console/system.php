@@ -47,6 +47,30 @@ $kb = static fn (int $bytes): string => $bytes >= 1048576 ? number_format($bytes
     </section>
 </div>
 
+<?php $policy = $sessionPolicy ?? \ExamCore\Services\Auth\SessionPolicy::DEFAULTS; ?>
+<section class="card mt-6" id="sessions" aria-labelledby="sessions-title">
+    <div class="card-header"><div><h2 id="sessions-title" class="card-title">Sign-in sessions</h2>
+        <p class="mt-1 text-sm text-muted">How long people stay signed in. On their own phone or laptop they tick <b class="text-ink">“Keep me signed in on this device”</b>; on a shared school computer they leave it unticked.</p></div></div>
+    <form method="post" action="<?= e(url('/console/system/sessions')) ?>" class="border-t border-line p-5 sm:p-6" data-submit-once>
+        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
+        <div class="grid gap-4 lg:grid-cols-3">
+            <?php foreach (\ExamCore\Services\Auth\SessionPolicy::GROUPS as $g => $label): ?>
+                <fieldset class="rounded-2xl border border-line p-4">
+                    <legend class="px-1 text-sm font-semibold text-ink"><?= e($label) ?></legend>
+                    <label class="mt-1 block"><span class="label">“Keep me signed in” lasts</span>
+                        <select class="select" name="<?= e($g) ?>_keep"><?php foreach (\ExamCore\Services\Auth\SessionPolicy::KEEP_OPTIONS as $v => $t): ?><option value="<?= $v ?>" <?= (int) $policy[$g]['keep'] === $v ? 'selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?></select></label>
+                    <label class="mt-3 block"><span class="label">Otherwise sign out after</span>
+                        <select class="select" name="<?= e($g) ?>_idle"><?php foreach (\ExamCore\Services\Auth\SessionPolicy::IDLE_OPTIONS as $v => $t): ?><option value="<?= $v ?>" <?= (int) $policy[$g]['idle'] === $v ? 'selected' : '' ?>><?= e($t) ?> without activity</option><?php endforeach; ?></select></label>
+                </fieldset>
+            <?php endforeach; ?>
+        </div>
+        <div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-xs text-muted">“Keep me signed in” is renewed on every visit, so daily users are never asked again. Changing a password still signs out every device.</p>
+            <button class="btn btn-primary"><?= icon('check') ?><span data-label>Save sign-in sessions</span></button>
+        </div>
+    </form>
+</section>
+
 <div class="mt-6 grid gap-6 lg:grid-cols-2">
     <section class="card overflow-hidden" aria-labelledby="queue-title">
         <div class="card-header">

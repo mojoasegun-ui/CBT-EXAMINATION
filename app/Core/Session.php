@@ -31,17 +31,83 @@ final class Session
         }
         $this->open();
         $now = time();
-        $lifetime = (int) ($this->config['session']['lifetime'] ?? 7200);
+        // A sign-in made with "keep me signed in" lasts its own number of seconds from the last visit; otherwise the idle limit
+        // chosen for that kind of user applies (set at sign-in), falling back to the configured lifetime.
+        $keep = (int) ($_SESSION['_keep'] ?? 0);
+        $lifetime = $keep > 0 ? $keep : (int) ($_SESSION['_idle'] ?? ($this->config['session']['lifetime'] ?? 7200));
         if (isset($_SESSION['_last_activity']) && $now - (int) $_SESSION['_last_activity'] > $lifetime) {
             $_SESSION = [];
             session_regenerate_id(true);
+            $keep = 0;
         }
         // Touch at most once a minute: avoids a file write on every single request.
+        $touched = false;
         if ($now - (int) ($_SESSION['_last_activity'] ?? 0) >= 60) {
             $_SESSION['_last_activity'] = $now;
+            $touched = true;
         }
         $this->close();
         $this->loaded = true;
+        if ($touched && $keep > 0) {
+            $this->sendCookie($now + $keep); // slide the expiry: someone who visits regularly is never asked to sign in again
+        }
+    }
+
+    /**
+     * How long this sign-in lasts. $keepSeconds > 0: a cookie that survives closing the browser, renewed on every visit.
+     * $keepSeconds = 0: ends when the browser closes or after $idleSeconds without activity.
+     */
+    public function applyLifetime(int $keepSeconds, int $idleSeconds): void
+    {
+        $this->write(static function () use ($keepSeconds, $idleSeconds): void {
+            $_SESSION['_keep'] = max(0, $keepSeconds);
+            $_SESSION['_idle'] = max(300, $idleSeconds);
+            $_SESSION['_last_activity'] = time();
+        });
+        $this->sendCookie($keepSeconds > 0 ? time() + $keepSeconds : 0);
+    }
+
+    /**
+     * Delete session files nobody can use any more (run daily by the scheduler): visitors who never signed in after a day,
+     * ordinary sign-ins after a day without activity, and "keep me signed in" ones once their time has passed.
+     */
+    public function prune(int $limit = 3000): int
+    {
+        $removed = 0;
+        $now = time();
+        foreach (glob($this->storagePath . '/sess_*') ?: [] as $file) {
+            if ($limit-- <= 0) {
+                break;
+            }
+            $age = $now - (int) @filemtime($file);
+            if ($age < 86400) {
+                continue;
+            }
+            $data = (string) @file_get_contents($file, false, null, 0, 4096);
+            $keep = preg_match('/_keep\|i:(\d+);/', $data, $m) === 1 ? (int) $m[1] : 0;
+            if (!str_contains($data, '_auth|') || $keep === 0 || $age > $keep) {
+                $removed += @unlink($file) ? 1 : 0;
+            }
+        }
+        return $removed;
+    }
+
+    /** Re-send the session cookie with an expiry (0 = until the browser closes). Same flags as the cookie PHP sets. */
+    private function sendCookie(int $expires): void
+    {
+        $id = session_id();
+        if ($id === '' || $id === false || headers_sent()) {
+            return;
+        }
+        $params = session_get_cookie_params();
+        setcookie(session_name(), $id, [
+            'expires' => $expires,
+            'path' => $params['path'],
+            'domain' => $params['domain'],
+            'secure' => $params['secure'],
+            'httponly' => true,
+            'samesite' => $params['samesite'] ?: 'Lax',
+        ]);
     }
 
     public function get(string $key, mixed $default = null): mixed
@@ -158,7 +224,9 @@ final class Session
             'cookie_samesite' => $sameSite,
             'cookie_lifetime' => 0,
             'cookie_path' => (string) ($this->config['session']['path'] ?? '/'),
-            'gc_maxlifetime' => (int) ($this->config['session']['lifetime'] ?? 7200),
+            // Long enough for the longest "keep me signed in" (90 days); expiry itself is enforced in start(), and stale
+            // files are removed by the sessions:prune task.
+            'gc_maxlifetime' => max((int) ($this->config['session']['lifetime'] ?? 7200), 90 * 86400),
         ])) {
             throw new RuntimeException('Session could not be initialized.');
         }

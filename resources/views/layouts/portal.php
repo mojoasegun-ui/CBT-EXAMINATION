@@ -9,7 +9,7 @@ $isConsole = $area === 'console';
 $isStudentArea = $area === 'student';
 $school ??= null;
 $brandColor = null; // one platform colour for every role; the school colour only tints the school logo tile and printed documents
-$soonExams = [['/school/bank', 'library', 'Question bank'], ['/school/exams', 'calendar', 'Exams & schedule']];
+$soonExams = [['/school/bank', 'library', 'Question bank'], ['/school/exams', 'calendar', 'Exams & schedule'], ['/school/scores', 'list-checks', 'Score sheet'], ['/school/class-report', 'file-text', 'Class report entries']];
 if (($user['role'] ?? '') === 'school_admin') {
     $soonExams[] = ['/school/results', 'chart', 'Results & report cards'];
 }

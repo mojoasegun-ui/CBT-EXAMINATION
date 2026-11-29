@@ -58,6 +58,7 @@ final class PortalController extends BasePortal
     {
         $school = strtolower(trim((string) $request->input('school', '')));
         $admission = trim((string) $request->input('admission_no', ''));
+        $this->guard->wantRemember($request->input('remember') === '1');
         $result = $this->auth->attemptStudent($school, $admission, (string) $request->input('password', ''), $request->ip());
         $back = '/student/login?school=' . rawurlencode($school);
         return match ($result['status']) {
