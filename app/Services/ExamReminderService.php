@@ -41,9 +41,10 @@ final class ExamReminderService
     {
         $now ??= time();
         try {
+            $this->pdo()->query('SELECT 1 FROM ' . $this->t('exam_reminders') . ' LIMIT 1');
             $exams = $this->upcoming($now);
         } catch (\PDOException) {
-            return 0; // database update not applied yet
+            return 0; // database update 034 not applied yet: wait quietly
         }
         $sent = 0;
         foreach ($exams as $exam) {
