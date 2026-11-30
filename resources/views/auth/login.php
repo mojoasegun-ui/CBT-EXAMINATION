@@ -3,26 +3,17 @@ declare(strict_types=1);
 /** @var string $title @var string $subtitle @var string $action @var string $area @var array $errors @var array $old @var mixed $next */
 $hasError = $errors !== [];
 if ($area !== 'console'):
-    $mode = 'staff'; ?>
-    <h2 class="si-h">Sign In to Your Account</h2>
-    <p class="si-sub">Teachers, school administrators and reviewers. Access your dashboard and manage your CBT activities.</p>
-    <?php require __DIR__ . '/../partials/signin-tabs.php'; ?>
+    $mode = 'staff';
+    ob_start();
+    require __DIR__ . '/../partials/signin-tabs.php';
+    $tabsHtml = ob_get_clean(); ?>
+    <h2 class="si-h" data-si-h><?= e($activeTab[4]) ?></h2>
+    <p class="si-sub" data-si-sub><?= e($activeTab[5]) ?></p>
+    <?= $tabsHtml ?>
     <?php if (($_GET['switch'] ?? '') === '1' && !empty($user)): ?>
         <p class="si-note">You are signed in as <strong><?= e($user['name']) ?></strong>, which cannot open that page. Sign in with the right account.</p>
     <?php endif; ?>
-    <form method="post" action="<?= e($action) ?>" class="si-form" data-submit-once novalidate>
-        <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
-        <?php if (is_string($next) && $next !== ''): ?><input type="hidden" name="next" value="<?= e($next) ?>"><?php endif; ?>
-        <label class="si-field<?= $hasError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('user', 'h-5 w-5') ?></span>
-            <input id="email" name="email" type="email" inputmode="email" autocomplete="username" required autofocus value="<?= e($old['email'] ?? '') ?>" placeholder="Email address" aria-label="Email address" <?= $hasError ? 'aria-invalid="true"' : '' ?>></label>
-        <div class="si-field<?= $hasError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('lock', 'h-5 w-5') ?></span>
-            <input id="password" name="password" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password" <?= $hasError ? 'aria-invalid="true"' : '' ?>>
-            <button type="button" class="si-eye" data-toggle-password="password" aria-label="Show password"><?= icon('eye', 'h-5 w-5') ?></button></div>
-        <?php $rememberDefault = true; require __DIR__ . '/../partials/remember-me.php'; ?>
-        <button type="submit" class="si-btn"><span data-label>Sign In</span><?= icon('arrow-right', 'h-5 w-5') ?></button>
-    </form>
-    <p class="si-help"><a href="<?= e(url('/forgot-password')) ?>">Forgot your password?</a></p>
-    <p class="si-help si-help-2">Just want to practise? <a href="<?= e(url('/')) ?>">Free practice, no account</a></p>
+    <?php require __DIR__ . '/../partials/signin-forms.php'; ?>
 <?php else: ?>
 <div>
     <p class="eyebrow text-gold">Restricted access</p>

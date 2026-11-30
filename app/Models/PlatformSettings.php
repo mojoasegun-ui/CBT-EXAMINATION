@@ -9,11 +9,13 @@ use ExamCore\Core\Model;
 final class PlatformSettings extends Model
 {
     /** The platform: school management, sign-up, sign-in and emails. */
-    public const DEFAULT_NAME = 'Aremu Systems';
-    public const DEFAULT_SHORT = 'Aremu';
-    public const DEFAULT_TAGLINE = 'Innovative Learning. Greater Future.';
+    /** The company behind the product (footer, legal pages, invoices). */
+    public const COMPANY = 'Aremu Technology';
+    public const DEFAULT_NAME = 'Aremu CBT';
+    public const DEFAULT_SHORT = 'Aremu CBT';
+    public const DEFAULT_TAGLINE = 'Innovative Learning, Greater Future.';
     /** One product inside the platform: free practice exams and the exam room. */
-    public const DEFAULT_CBT = 'ExamCore CBT';
+    public const DEFAULT_CBT = 'Aremu CBT';
     public const KEYS = ['product_name', 'short_name', 'tagline', 'support_email', 'cbt_name'];
 
     /** @return array<string,string> only the keys that have been set */

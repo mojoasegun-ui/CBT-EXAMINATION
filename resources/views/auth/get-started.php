@@ -38,4 +38,4 @@ $cls = static fn (string $key): string => isset($errors[$key]) ? ' is-error' : '
     <button type="submit" class="si-btn"><span data-label>Create my school</span><?= icon('arrow-right', 'h-5 w-5') ?></button>
 </form>
 <p class="si-help">Already have a school? <a href="<?= e(url('/login')) ?>">Sign in</a></p>
-<p class="si-help si-help-2"><a href="<?= e(url('/aremu')) ?>">Back to Aremu Systems</a></p>
+<p class="si-help si-help-2"><a href="<?= e(url('/aremu')) ?>">About Aremu CBT</a></p>

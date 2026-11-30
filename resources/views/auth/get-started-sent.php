@@ -19,4 +19,4 @@ if ($email !== '' && str_contains($email, '@')) {
     <button type="submit" class="si-btn"><span data-label>Send the link again</span><?= icon('arrow-right', 'h-5 w-5') ?></button>
 </form>
 <p class="si-help">Wrong email? <a href="<?= e(url('/get-started')) ?>">Start again</a></p>
-<p class="si-help si-help-2"><a href="<?= e(url('/aremu')) ?>">Back to Aremu Systems</a></p>
+<p class="si-help si-help-2"><a href="<?= e(url('/aremu')) ?>">About Aremu CBT</a></p>

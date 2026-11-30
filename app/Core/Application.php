@@ -65,6 +65,8 @@ final class Application
         $view->share('appName', (string) $config['app']['name']);
         $view->share('cbtName', (string) $config['app']['cbt_name']);
         $view->share('tagline', (string) $config['app']['tagline']);
+        // Real platform figures for the sign-in page; a closure, so the queries run only on pages that show them (cached 10 min).
+        $view->share('platformStats', static fn (): ?array => (new \ExamCore\Services\PlatformStats($database, $root . '/storage/cache/platform-stats.json'))->get());
         $errorHandler->useView($view, $baseUrl);
         Asset::configure($baseUrl, $root . '/public');
         Url::configure($baseUrl);
