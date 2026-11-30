@@ -71,6 +71,7 @@ final class AuthController extends PortalController
             'subtitle' => 'For school administrators, teachers and reviewers.',
             'action' => url('/login'),
             'next' => $request->query('next'),
+            'homeSections' => true,
         ], 'layouts/signin');
     }
 

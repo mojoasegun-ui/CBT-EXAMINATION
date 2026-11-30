@@ -20,10 +20,9 @@ $eye = '<button type="button" class="si-eye" data-toggle-password="%s" aria-labe
         <div class="si-field<?= $studentError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('lock', 'h-5 w-5') ?></span>
             <input id="password-student" name="password" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password">
             <?= sprintf($eye, 'password-student') ?></div>
-        <div class="si-row"><?php $rememberDefault = false; require __DIR__ . '/remember-me.php'; ?></div>
-        <button type="submit" class="si-btn"><?= icon('arrow-right', 'h-5 w-5') ?><span data-label>Sign In</span></button>
+        <div class="si-row"><?php $rememberDefault = false; require __DIR__ . '/remember-me.php'; ?><span class="si-forgot-note">Forgot it? Ask your teacher.</span></div>
+        <button type="submit" class="si-btn"><?= icon('arrow-right', 'h-5 w-5') ?><span data-label>Log In to CBT</span></button>
     </form>
-    <p class="si-help">Forgot your password? Ask your class teacher to reset it.</p>
 </div>
 
 <div data-si-panel="staff" <?= $mode !== 'staff' ? 'hidden' : '' ?>>
@@ -36,7 +35,7 @@ $eye = '<button type="button" class="si-eye" data-toggle-password="%s" aria-labe
             <input id="password-staff" name="password" type="password" autocomplete="current-password" required placeholder="Password" aria-label="Password" <?= $staffError ? 'aria-invalid="true"' : '' ?>>
             <?= sprintf($eye, 'password-staff') ?></div>
         <div class="si-row"><?php $rememberDefault = true; require __DIR__ . '/remember-me.php'; ?><a class="si-forgot" href="<?= e(url('/forgot-password')) ?>">Forgot password?</a></div>
-        <button type="submit" class="si-btn"><?= icon('arrow-right', 'h-5 w-5') ?><span data-label>Sign In</span></button>
+        <button type="submit" class="si-btn"><?= icon('arrow-right', 'h-5 w-5') ?><span data-label>Log In to CBT</span></button>
     </form>
 </div>
-<p class="si-help si-help-2">Don’t have an account? <b>Contact your school administrator.</b></p>
+<p class="si-help si-help-2">Don’t have an account? <b>Contact your school</b><br><span class="si-help-sub">Parent? <a href="<?= e(url('/check-result')) ?>">Check a result</a></span></p>

@@ -44,6 +44,7 @@ final class PortalController extends BasePortal
             'area' => 'student',
             'title' => 'Student sign-in',
             'schoolCode' => preg_match('/^[a-z0-9-]{1,60}$/', $slug) ? $slug : '',
+            'homeSections' => true,
         ], 'layouts/signin');
     }
 

@@ -1,94 +1,183 @@
 <?php
 declare(strict_types=1);
 /**
- * Public sign-in shell (students, teachers, school admins, parents, password reset, school registration). The Owner Console
- * keeps its own layout. Desktop: brand story on the left, the 3D students in the middle, the glass card on the right.
- * Phone: brand bar, the students as a banner, the card straight after (the form is never far down), then the story.
- * Figures are real (PlatformStats, cached) and the whole page works without JavaScript; signin.js only adds the extras.
- * @var string $content @var string $title @var string $appName @var string|null $tagline @var callable|null $platformStats
+ * Aremu CBT public front door: the sign-in pages (student, teacher, admin), parent result check, password reset and school
+ * registration all use this shell. Desktop: copy on the left, the 3D students in the centre, the white sign-in card on the
+ * right, a statistics bar below. On the main sign-in pages ($homeSections) the product sections follow.
+ * Phone: header with menu, badge, headline, description, the illustration, features, the sign-in card, statistics.
+ * Figures are real (PlatformStats, cached); everything works without JavaScript; signin.js adds the menu, tabs and counters.
+ * @var string $content @var string $appName @var string|null $tagline @var callable|null $platformStats @var bool|null $homeSections
  */
-$img = static fn (string $file): string => e(asset('images/aremu/signin/' . $file));
+use ExamCore\Models\PlatformSettings;
+
+$home = static fn (string $file): string => e(asset('images/aremu/home/' . $file));
 $stats = is_callable($platformStats ?? null) ? ($platformStats)() : null;
 $name = trim((string) $appName);
 $cut = strrpos($name, ' ');
-$nameA = $cut === false ? $name : substr($name, 0, $cut);
+$nameA = $cut === false ? $name : substr($name, 0, $cut + 1);
 $nameB = $cut === false ? '' : substr($name, $cut + 1);
-$cap = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 2 13l22 10 22-10L24 3Z" fill="#FF8A1F"/><path d="M11 18.5v8.2C14.3 30.4 18.9 32.5 24 32.5s9.7-2.1 13-5.8v-8.2L24 24.4 11 18.5Z" fill="#FF6F00"/><path d="M42 14.5v11" stroke="#FFC46B" stroke-width="2.6" stroke-linecap="round"/><circle cx="42" cy="27" r="2.4" fill="#FFC46B"/></svg>';
+$company = PlatformSettings::COMPANY;
+$cap = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 2 13l22 10 22-10L24 3Z" fill="#FF8A1F"/><path d="M11 18.5v8.2C14.3 30.4 18.9 32.5 24 32.5s9.7-2.1 13-5.8v-8.2L24 24.4 11 18.5Z" fill="#F45B00"/><path d="M42 14.5v11" stroke="#FFC46B" stroke-width="2.6" stroke-linecap="round"/><circle cx="42" cy="27" r="2.4" fill="#FFC46B"/></svg>';
 $fmt = static fn (int $n): string => number_format($n);
+$full = !empty($homeSections);
+// In-page link on the full sign-in page; from the other pages it leads back to that section.
+$here = static fn (string $anchor): string => $full ? $anchor : url('/login') . $anchor;
 ?>
 <!doctype html>
 <html lang="en">
 <head>
     <?php require __DIR__ . '/../partials/portal/head.php'; ?>
-    <link rel="preload" as="image" href="<?= $img('students.webp') ?>" fetchpriority="high">
+    <link rel="preload" as="image" href="<?= $home('aremu-cbt-students-3d.webp') ?>" media="(min-width: 768px)" fetchpriority="high">
+    <link rel="preload" as="image" href="<?= $home('aremu-cbt-students-3d-m.webp') ?>" media="(max-width: 767px)" fetchpriority="high">
 </head>
-<body class="sx-body">
+<body class="hx-body">
 <?php require __DIR__ . '/../partials/portal/toasts.php'; ?>
-<div class="sx-scene" aria-hidden="true">
-    <i class="sx-glow sx-glow-a"></i><i class="sx-glow sx-glow-b"></i><i class="sx-glow sx-glow-c"></i>
-    <span class="sx-dots"><?= str_repeat('<b></b>', 14) ?></span>
-    <svg class="sx-waves" viewBox="0 0 1440 320" preserveAspectRatio="none"><path class="sx-wave-1" d="M0 230C240 160 420 300 720 250s520-150 720-90v160H0Z"/><path class="sx-wave-2" d="M0 270c260-70 470 40 760 10s470-110 680-60v100H0Z"/><path class="sx-wave-3" d="M0 300c300-40 560 30 860 0s420-40 580-20v40H0Z"/></svg>
-</div>
+<a class="hx-skip" href="#login">Skip to sign in</a>
 
-<header class="sx-nav">
-    <a href="<?= e(url('/')) ?>" class="sx-brand" aria-label="<?= e($appName) ?> home">
-        <span class="sx-brand-cap"><?= $cap ?></span>
-        <span><span class="sx-brand-name"><?= e($appName) ?></span><span class="sx-brand-sub"><?= e($tagline ?? 'Innovative Learning, Greater Future') ?></span></span>
-    </a>
-    <nav class="sx-links" aria-label="Main">
-        <a href="<?= e(url('/')) ?>"><span class="sx-emoji" aria-hidden="true">📚</span>Free practice</a>
-        <a href="<?= e(url('/check-result')) ?>"><span class="sx-emoji" aria-hidden="true">📝</span>Check result</a>
-        <a href="<?= e(url('/get-started')) ?>"><span class="sx-emoji" aria-hidden="true">🏫</span>For schools</a>
-        <a href="<?= e(url('/aremu')) ?>"><span class="sx-emoji" aria-hidden="true">💡</span>About</a>
-    </nav>
-    <a class="sx-help" href="<?= e(url('/get-started')) ?>"><?= icon('school', 'h-4 w-4') ?><span>Register your school</span></a>
+<header class="hx-nav" data-hx-nav>
+    <div class="hx-nav-in">
+        <a href="<?= e(url('/login')) ?>" class="hx-brand" aria-label="<?= e($appName) ?> home">
+            <span class="hx-cap"><?= $cap ?></span>
+            <span><span class="hx-brand-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></span><span class="hx-brand-sub">By <?= e($company) ?></span></span>
+        </a>
+        <nav class="hx-menu" id="hx-menu" aria-label="Main" data-hx-menu>
+            <a href="<?= e(url('/login')) ?>" aria-current="page">Home</a>
+            <a href="<?= e($here('#features')) ?>">Features</a>
+            <a href="<?= e(url('/get-started')) ?>">For Schools</a>
+            <a href="<?= e(url('/aremu#pricing')) ?>">Pricing</a>
+            <a href="<?= e(url('/aremu#about')) ?>">About</a>
+            <span class="hx-menu-cta"><a class="hx-btn hx-btn-ghost" href="<?= e(url('/aremu#contact')) ?>">Request Demo</a><a class="hx-btn hx-btn-orange" href="<?= e(url('/get-started')) ?>">Get Started</a></span>
+        </nav>
+        <div class="hx-actions">
+            <a class="hx-btn hx-btn-ghost" href="<?= e(url('/aremu#contact')) ?>">Request Demo</a>
+            <a class="hx-btn hx-btn-orange" href="<?= e(url('/get-started')) ?>"><?= icon('sparkles', 'h-4 w-4') ?>Get Started</a>
+        </div>
+        <button type="button" class="hx-burger" aria-label="Open menu" aria-expanded="false" aria-controls="hx-menu" data-hx-burger><span></span><span></span><span></span></button>
+    </div>
 </header>
 
-<div class="sx-main">
-    <section class="sx-story" aria-label="About <?= e($appName) ?>">
-        <p class="sx-badge"><?= icon('sparkles', 'h-4 w-4') ?>All-in-one school &amp; CBT platform</p>
-        <h1 class="sx-title">Welcome to <span class="sx-title-a"><?= e($nameA) ?></span><?php if ($nameB !== ''): ?> <span class="sx-title-b"><?= e($nameB) ?><svg viewBox="0 0 200 18" aria-hidden="true" preserveAspectRatio="none"><path d="M3 13C50 4 120 2 197 9" fill="none" stroke="#FF6F00" stroke-width="5" stroke-linecap="round"/></svg></span><?php endif; ?></h1>
-        <p class="sx-lead">Your whole school in one place: exams, results, report cards, students, teachers and parents.</p>
-        <ul class="sx-features">
-            <li><img src="<?= $img('exam.webp') ?>" alt="" width="52" height="52" loading="lazy" decoding="async"><div><b>Online exams</b><small>Secure CBT and paper tests, marked instantly</small></div></li>
-            <li><img src="<?= $img('result.webp') ?>" alt="" width="52" height="52" loading="lazy" decoding="async"><div><b>Results &amp; report cards</b><small>Scores, positions, ratings and printable cards</small></div></li>
-            <li><img src="<?= $img('study.webp') ?>" alt="" width="52" height="52" loading="lazy" decoding="async"><div><b>Practice &amp; study</b><small>Free past-question practice for every student</small></div></li>
-            <li><img src="<?= $img('school.webp') ?>" alt="" width="52" height="52" loading="lazy" decoding="async"><div><b>School management</b><small>Classes, staff, scores and announcements</small></div></li>
-        </ul>
-        <?php if ($stats !== null && $stats['schools'] > 0): ?>
-            <dl class="sx-stats" aria-label="<?= e($appName) ?> in numbers">
-                <div><span class="sx-stat-ico"><?= icon('school', 'h-5 w-5') ?></span><dt>Schools</dt><dd data-count-to="<?= (int) $stats['schools'] ?>"><?= $fmt($stats['schools']) ?></dd></div>
-                <div><span class="sx-stat-ico"><?= icon('users', 'h-5 w-5') ?></span><dt>Students</dt><dd data-count-to="<?= (int) $stats['students'] ?>"><?= $fmt($stats['students']) ?></dd></div>
-                <div><span class="sx-stat-ico"><?= icon('list-checks', 'h-5 w-5') ?></span><dt>Exams taken</dt><dd data-count-to="<?= (int) $stats['exams'] ?>"><?= $fmt($stats['exams']) ?></dd></div>
-                <div><span class="sx-stat-ico"><?= icon('library', 'h-5 w-5') ?></span><dt>Questions</dt><dd data-count-to="<?= (int) $stats['questions'] ?>"><?= $fmt($stats['questions']) ?></dd></div>
-            </dl>
-        <?php endif; ?>
-        <nav class="sx-tiles" aria-label="Quick links">
-            <a href="<?= e(url('/')) ?>" class="sx-tile sx-tile-orange"><?= icon('graduation', 'h-6 w-6') ?><span>Free practice</span></a>
-            <a href="<?= e(url('/check-result')) ?>" class="sx-tile sx-tile-blue"><?= icon('chart', 'h-6 w-6') ?><span>Check result</span></a>
-            <a href="<?= e(url('/student/login')) ?>" class="sx-tile sx-tile-violet"><?= icon('book', 'h-6 w-6') ?><span>Student portal</span></a>
-            <a href="<?= e(url('/get-started')) ?>" class="sx-tile sx-tile-green"><?= icon('layers', 'h-6 w-6') ?><span>Register school</span></a>
-        </nav>
+<main id="main">
+    <section class="hx-hero">
+        <div class="hx-grid">
+            <div class="hx-intro">
+                <p class="hx-badge"><?= icon('list-checks', 'h-4 w-4') ?>Computer-Based Testing Platform</p>
+                <h1 class="hx-title">Complete <span>CBT Solution</span> for Schools</h1>
+                <p class="hx-lead">Create, conduct and manage secure computer-based tests, exams and assessments with real-time results.</p>
+            </div>
+
+            <div class="hx-visual">
+                <picture>
+                    <source media="(max-width: 767px)" srcset="<?= $home('aremu-cbt-students-3d-m.webp') ?>" width="860" height="484">
+                    <img src="<?= $home('aremu-cbt-students-3d.webp') ?>" width="1500" height="844" alt="Two Aremu CBT students smiling beside a laptop and a CBT examination screen" fetchpriority="high" decoding="async">
+                </picture>
+            </div>
+
+            <div class="hx-points">
+                <ul class="hx-features">
+                    <li><span class="hx-ico hx-ico-orange"><?= icon('calendar', 'h-5 w-5') ?></span><div><b>Conduct CBT exams</b><small>UTME, WAEC, school and custom exams</small></div></li>
+                    <li><span class="hx-ico hx-ico-blue"><?= icon('chart', 'h-5 w-5') ?></span><div><b>Instant results &amp; reports</b><small>Auto grading with detailed analytics</small></div></li>
+                    <li><span class="hx-ico hx-ico-navy"><?= icon('shield', 'h-5 w-5') ?></span><div><b>Secure &amp; anti-cheating</b><small>Exam integrity and fairness</small></div></li>
+                    <li><span class="hx-ico hx-ico-royal"><?= icon('users', 'h-5 w-5') ?></span><div><b>Multi-user access</b><small>For students, teachers and admins</small></div></li>
+                </ul>
+                <div class="hx-ctas">
+                    <a class="hx-btn hx-btn-orange hx-btn-lg" href="<?= e($here('#how')) ?>"><?= icon('arrow-right', 'h-5 w-5') ?>See How It Works</a>
+                    <a class="hx-btn hx-btn-light hx-btn-lg" href="<?= e(url('/get-started')) ?>"><?= icon('school', 'h-5 w-5') ?>For Schools</a>
+                </div>
+            </div>
+
+            <div class="hx-login" id="login">
+                <div class="hx-card sx-card">
+                    <div class="hx-card-head">
+                        <span class="hx-card-cap"><?= $cap ?></span>
+                        <p class="hx-card-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></p>
+                        <p class="hx-card-by">By <?= e($company) ?></p>
+                    </div>
+                    <?= $content ?>
+                </div>
+            </div>
+        </div>
+
+        <dl class="hx-stats" aria-label="<?= e($appName) ?> in numbers">
+            <?php if ($stats !== null && $stats['schools'] > 0): ?>
+                <div><span class="hx-stat-ico hx-ico-royal"><?= icon('users', 'h-6 w-6') ?></span><span><dd data-count-to="<?= (int) $stats['students'] ?>"><?= $fmt($stats['students']) ?></dd><dt>Students</dt></span></div>
+                <div><span class="hx-stat-ico hx-ico-orange"><?= icon('school', 'h-6 w-6') ?></span><span><dd data-count-to="<?= (int) $stats['schools'] ?>"><?= $fmt($stats['schools']) ?></dd><dt>Schools</dt></span></div>
+                <div><span class="hx-stat-ico hx-ico-blue"><?= icon('list-checks', 'h-6 w-6') ?></span><span><dd data-count-to="<?= (int) $stats['exams'] ?>"><?= $fmt($stats['exams']) ?></dd><dt>Exams taken</dt></span></div>
+            <?php endif; ?>
+            <div><span class="hx-stat-ico hx-ico-navy"><?= icon('shield', 'h-6 w-6') ?></span><span><dd class="hx-stat-word">Secure</dd><dt>Private &amp; isolated per school</dt></span></div>
+        </dl>
     </section>
 
-    <div class="sx-figure" aria-hidden="true" data-sx-parallax>
-        <i class="sx-ring"></i><i class="sx-ring sx-ring-2"></i>
-        <img class="sx-students" src="<?= $img('students.webp') ?>" alt="" width="862" height="543" fetchpriority="high" decoding="async">
-        <span class="sx-float sx-float-a"><img src="<?= $img('result.webp') ?>" alt="" width="34" height="34">Results in minutes</span>
-        <span class="sx-float sx-float-b"><img src="<?= $img('bell.webp') ?>" alt="" width="30" height="34">Exam reminders</span>
-    </div>
-
-    <main class="sx-card-wrap" id="main">
-        <div class="sx-card">
-            <div class="sx-card-head">
-                <span class="sx-card-cap"><?= $cap ?></span>
-                <p class="sx-card-name"><?= e($appName) ?></p>
-            </div>
-            <?= $content ?>
+    <?php if ($full): ?>
+    <section class="hx-section" id="features" aria-labelledby="why-t">
+        <p class="hx-eyebrow">Why choose <?= e($appName) ?></p>
+        <h2 id="why-t" class="hx-h2">Everything your school needs to run exams online</h2>
+        <div class="hx-cards hx-cards-3">
+            <?php foreach ([
+                ['sliders', 'Easy exam setup', 'A step-by-step builder: pick classes, subjects and questions, set the time and publish.'],
+                ['shield', 'Secure online exams', 'Shuffled questions, one device per student, full-screen mode and optional camera checks.'],
+                ['check-circle', 'Automatic grading', 'Objective questions are marked the moment a student submits, with no manual marking.'],
+                ['chart', 'Detailed performance', 'Positions, class averages, item analysis and printable report cards for every term.'],
+                ['layers', 'Flexible configuration', 'Your own CA and exam columns, grading scale, pass mark and result release rules.'],
+                ['library', 'Large question bank', 'Import from Excel, paste from ChatGPT or Word, and reuse questions term after term.'],
+            ] as $i => [$ico, $t, $d]): ?>
+                <article class="hx-card-feature"><span class="hx-ico <?= $i % 2 ? 'hx-ico-orange' : 'hx-ico-royal' ?>"><?= icon($ico, 'h-5 w-5') ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p></article>
+            <?php endforeach; ?>
         </div>
-        <p class="sx-foot"><?= icon('lock', 'h-3.5 w-3.5') ?> Secure sign-in &middot; <a href="<?= e(url('/privacy')) ?>">Privacy</a> &middot; <a href="<?= e(url('/terms')) ?>">Terms</a> &middot; &copy; <?= date('Y') ?> <?= e(\ExamCore\Models\PlatformSettings::COMPANY) ?></p>
-    </main>
-</div>
+    </section>
+
+    <section class="hx-section hx-section-tint" aria-labelledby="cat-t">
+        <p class="hx-eyebrow">Examination categories</p>
+        <h2 id="cat-t" class="hx-h2">From class tests to national exam practice</h2>
+        <div class="hx-cards hx-cards-3">
+            <?php foreach ([
+                ['JSS examinations', 'Tests, CA and terminal exams for JSS 1–3.', url('/get-started'), 'For schools'],
+                ['SSS examinations', 'Science, arts and commercial papers for SSS 1–3.', url('/get-started'), 'For schools'],
+                ['UTME practice', 'JAMB-style timed practice with instant scores.', url('/'), 'Practise free'],
+                ['WAEC practice', 'Past-question practice by subject and year.', url('/'), 'Practise free'],
+                ['NECO practice', 'NECO-style questions to prepare with confidence.', url('/'), 'Practise free'],
+                ['Custom school exams', 'Your own papers on the CBT or printed with answer sheets.', url('/get-started'), 'For schools'],
+            ] as $i => [$t, $d, $href, $cta]): ?>
+                <a class="hx-cat" href="<?= e($href) ?>"><span class="hx-cat-n"><?= sprintf('%02d', $i + 1) ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p><span class="hx-cat-cta"><?= e($cta) ?><?= icon('arrow-right', 'h-4 w-4') ?></span></a>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <section class="hx-section" id="how" aria-labelledby="how-t">
+        <p class="hx-eyebrow">How it works</p>
+        <h2 id="how-t" class="hx-h2">Up and running in five steps</h2>
+        <ol class="hx-steps">
+            <?php foreach ([
+                ['Register your school', 'Free for 30 days. It takes about two minutes.'],
+                ['Set up classes and subjects', 'Quick setup creates them for you, or import from Excel.'],
+                ['Create exams and add questions', 'Use the builder, the question bank, or your own printed paper.'],
+                ['Students sign in and write', 'On any phone or computer, with a live timer and auto-save.'],
+                ['View results and reports', 'Scores, positions and report cards, ready to print or share.'],
+            ] as $i => [$t, $d]): ?>
+                <li><span class="hx-step-n"><?= $i + 1 ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p></li>
+            <?php endforeach; ?>
+        </ol>
+    </section>
+
+    <section class="hx-band" aria-labelledby="cta-t">
+        <h2 id="cta-t">Ready to transform your school examinations?</h2>
+        <p>Start a free 30-day trial. No card needed.</p>
+        <div class="hx-ctas hx-ctas-center"><a class="hx-btn hx-btn-orange hx-btn-lg" href="<?= e(url('/get-started')) ?>"><?= icon('sparkles', 'h-5 w-5') ?>Get Started with <?= e($appName) ?></a><a class="hx-btn hx-btn-light hx-btn-lg" href="<?= e(url('/aremu#contact')) ?>">Request a Demo</a></div>
+    </section>
+    <?php endif; ?>
+</main>
+
+<footer class="hx-footer">
+    <div class="hx-footer-in">
+        <div class="hx-footer-brand">
+            <a href="<?= e(url('/login')) ?>" class="hx-brand"><span class="hx-cap"><?= $cap ?></span><span><span class="hx-brand-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></span><span class="hx-brand-sub">By <?= e($company) ?></span></span></a>
+            <p><?= e($tagline ?? 'Innovative Learning, Greater Future.') ?> Computer-based testing and examination management for Nigerian schools.</p>
+        </div>
+        <div><h3>Platform</h3><a href="<?= e($here('#features')) ?>">Features</a><a href="<?= e(url('/')) ?>">Free practice</a><a href="<?= e(url('/check-result')) ?>">Check a result</a><a href="<?= e(url('/student/login')) ?>">Student sign in</a></div>
+        <div><h3>Schools</h3><a href="<?= e(url('/get-started')) ?>">Register your school</a><a href="<?= e(url('/aremu#pricing')) ?>">Pricing</a><a href="<?= e(url('/login?as=admin')) ?>">Admin sign in</a><a href="<?= e(url('/aremu#contact')) ?>">Contact &amp; demo</a></div>
+        <div><h3>Company</h3><a href="<?= e(url('/aremu#about')) ?>">About</a><a href="<?= e(url('/privacy')) ?>">Privacy Policy</a><a href="<?= e(url('/terms')) ?>">Terms of Service</a></div>
+    </div>
+    <p class="hx-copy">&copy; <?= date('Y') ?> <?= e($company) ?>. <?= e($appName) ?> is developed by <?= e($company) ?>.</p>
+</footer>
 <script defer src="<?= e(asset('js/signin.js')) ?>"></script>
 </body>
 </html>

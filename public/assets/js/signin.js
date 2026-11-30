@@ -64,3 +64,20 @@
         }, { passive: true });
     }
 })();
+
+/* Front-door menu on phones and tablets: open/close, Escape and link taps close it, label kept in sync for screen readers. */
+(() => {
+    "use strict";
+    const burger = document.querySelector("[data-hx-burger]");
+    const menu = document.querySelector("[data-hx-menu]");
+    if (!burger || !menu) return;
+    const set = (open) => {
+        burger.setAttribute("aria-expanded", String(open));
+        burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        if (open) menu.setAttribute("data-open", ""); else menu.removeAttribute("data-open");
+    };
+    burger.addEventListener("click", () => set(burger.getAttribute("aria-expanded") !== "true"));
+    menu.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && burger.getAttribute("aria-expanded") === "true") { set(false); burger.focus(); } });
+    window.addEventListener("resize", () => { if (window.innerWidth > 1099) set(false); }, { passive: true });
+})();
