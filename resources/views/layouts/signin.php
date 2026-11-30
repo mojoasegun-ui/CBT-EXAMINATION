@@ -36,10 +36,10 @@ $fmt = static fn (int $n): string => number_format($n);
         <span><span class="sx-brand-name"><?= e($appName) ?></span><span class="sx-brand-sub"><?= e($tagline ?? 'Innovative Learning, Greater Future') ?></span></span>
     </a>
     <nav class="sx-links" aria-label="Main">
-        <a href="<?= e(url('/')) ?>">Free practice</a>
-        <a href="<?= e(url('/check-result')) ?>">Check result</a>
-        <a href="<?= e(url('/get-started')) ?>">For schools</a>
-        <a href="<?= e(url('/aremu')) ?>">About</a>
+        <a href="<?= e(url('/')) ?>"><img src="<?= $img('study.webp') ?>" alt="" width="30" height="30" decoding="async">Free practice</a>
+        <a href="<?= e(url('/check-result')) ?>"><img src="<?= $img('result.webp') ?>" alt="" width="30" height="30" decoding="async">Check result</a>
+        <a href="<?= e(url('/get-started')) ?>"><img src="<?= $img('school.webp') ?>" alt="" width="30" height="30" decoding="async">For schools</a>
+        <a href="<?= e(url('/aremu')) ?>"><img src="<?= $img('growth.webp') ?>" alt="" width="30" height="30" decoding="async">About</a>
     </nav>
     <a class="sx-help" href="<?= e(url('/get-started')) ?>"><?= icon('school', 'h-4 w-4') ?><span>Register your school</span></a>
 </header>

@@ -1256,3 +1256,17 @@ body:has(form[data-report-entries]) .pd-bottom{display:none}
     .sx-title-b path{stroke-dashoffset:0}
     .sx-figure{transition:none}
 }
+/* Top menu with 3D icons */
+.sx-links{gap:1.5rem}
+.sx-links a{display:inline-flex;align-items:center;gap:.5rem}
+.sx-links img{width:1.9rem;height:1.9rem;flex:none;border-radius:.55rem;object-fit:cover;border:1.5px solid rgba(255,255,255,.65);box-shadow:0 6px 14px -6px rgba(0,20,80,.7);transition:transform .3s cubic-bezier(.2,.8,.2,1.4)}
+.sx-links a:hover img{transform:rotate(-8deg) scale(1.12)}
+/* Desktop: the students fill the centre */
+@media (min-width:1280px){
+    .sx-figure{margin-top:-6.5rem}
+    .sx-students{width:172%;margin-left:-36%;-webkit-mask-image:radial-gradient(ellipse 64% 62% at 50% 46%,#000 55%,transparent 82%);mask-image:radial-gradient(ellipse 64% 62% at 50% 46%,#000 55%,transparent 82%)}
+    .sx-ring{left:-14%;right:-14%;bottom:4%;height:24%}
+    .sx-ring-2{left:-2%;right:-2%;bottom:-2%;height:18%}
+    .sx-float-a{top:12%;left:-12%}
+    .sx-float-b{bottom:24%;right:-6%}
+}
