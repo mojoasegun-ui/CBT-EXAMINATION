@@ -1270,3 +1270,15 @@ body:has(form[data-report-entries]) .pd-bottom{display:none}
     .sx-float-a{top:12%;left:-12%}
     .sx-float-b{bottom:24%;right:-6%}
 }
+/* Top menu: plain emoji instead of 3D pictures */
+.sx-emoji{font-size:1.15rem;line-height:1;transition:transform .3s cubic-bezier(.2,.8,.2,1.4)}
+.sx-links a:hover .sx-emoji{transform:scale(1.18) rotate(-6deg)}
+/* Desktop: the students cover most of the centre */
+@media (min-width:1280px){
+    .sx-figure{margin-top:-8rem}
+    .sx-students{width:205%;margin-left:-52%;-webkit-mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 56%,transparent 80%);mask-image:radial-gradient(ellipse 60% 62% at 50% 45%,#000 56%,transparent 80%)}
+    .sx-ring{left:-24%;right:-24%;bottom:2%;height:26%}
+    .sx-ring-2{left:-10%;right:-10%;bottom:-4%;height:19%}
+    .sx-float-a{top:8%;left:-14%}
+    .sx-float-b{bottom:22%;right:-4%}
+}
