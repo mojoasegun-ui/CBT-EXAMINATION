@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'New Aremu CBT logo everywhere; white hero with picture card; /aremu page refreshed',
-        'commits' => ['(this release)'],
+        'commits' => ['0cf3cd4'],
         'migration' => null,
         'changes' => [
             'Logo: the graduation cap on a computer screen with an orange tick (vector, public/assets/images/aremu/logo/aremu-cbt-mark.svg) in the front page header and sign-in card, sidebar, sign-in pages, practice pages, splash, browser tab and phone app icons.',
