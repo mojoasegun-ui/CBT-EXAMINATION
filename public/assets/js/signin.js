@@ -173,3 +173,17 @@
     // Back after a failed sign-in, or opened with #login: show the sheet straight away.
     if (phone.matches && (document.body.dataset.hxOpen === "1" || location.hash === "#login")) open();
 })();
+
+/* Front page cards slide up a little as they scroll into view (they are always visible; this only adds motion). */
+(() => {
+    const cards = document.querySelectorAll("[data-hx-reveal]");
+    if (!cards.length || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const i = Array.prototype.indexOf.call(en.target.parentElement.children, en.target);
+        en.target.style.animationDelay = (i % 3) * 90 + "ms";
+        en.target.classList.add("is-in");
+        io.unobserve(en.target);
+    }), { rootMargin: "0px 0px -8% 0px" });
+    cards.forEach((c) => io.observe(c));
+})();

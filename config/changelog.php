@@ -11,6 +11,19 @@ declare(strict_types=1);
 return [
     [
         'date' => '2026-12-01',
+        'title' => 'Front page: big centre picture, real app screenshots; results chart labels',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Desktop centre picture: large, sharp corners, fills the centre from the top of the hero to the bottom of the sign-in card. It no longer starts invisible (it was blank on some laptop screens when the fade-in stalled).',
+            'Feature cards show real screenshots of the app (exam builder, live monitor, results, broadsheet, exam rules, question bank) in a browser frame, with hover zoom and a slide-up as they scroll in.',
+            'Results chart: columns are labelled with the grade (A1 … F9) instead of "1".',
+            'Phone top bar: dark mode moved into the Aa menu so the bar fits small screens.',
+        ],
+        'files' => ['resources/views/layouts/signin.php', 'public/assets/js/signin.js', 'resources/css/portal.css', 'public/assets/images/aremu/screens/', 'resources/views/partials/portal/bar-chart.php', 'resources/views/partials/text-size.php'],
+    ],
+    [
+        'date' => '2026-12-01',
         'title' => 'Sidebar with quick actions and folders; text size for easy reading',
         'commits' => ['c976ae5'],
         'migration' => null,

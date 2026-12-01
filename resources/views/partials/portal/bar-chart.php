@@ -25,7 +25,8 @@ foreach ([1, 2, 2.5, 5] as $base) {
 $axisMax = $step * 4;
 $chartId = 'c' . substr(md5($chartLabel), 0, 6);
 $label = static fn (array $p): string => $p['label'] ?? local_date(($p['date'] ?? 'now') . ' 12:00:00', 'D j M');
-$short = static fn (array $p): string => $p['short'] ?? local_date(($p['date'] ?? 'now') . ' 12:00:00', 'j');
+// Points without a date (e.g. grades A1, B2…) show their own label under the column, not a day number.
+$short = static fn (array $p): string => $p['short'] ?? (isset($p['date']) ? local_date($p['date'] . ' 12:00:00', 'j') : (string) ($p['label'] ?? ''));
 $rules = [];
 for ($i = 0; $i <= 4; $i++) {
     $rules[] = ".{$chartId}-y{$i}{top:" . (100 - $i * 25) . '%}';

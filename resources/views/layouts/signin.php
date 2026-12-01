@@ -111,14 +111,17 @@ require __DIR__ . '/../partials/front-vars.php';
         <h2 id="why-t" class="hx-h2">Everything your school needs to run exams online</h2>
         <div class="hx-cards hx-cards-3">
             <?php foreach ([
-                ['sliders', 'Easy exam setup', 'A step-by-step builder: pick classes, subjects and questions, set the time and publish.'],
-                ['shield', 'Secure online exams', 'Shuffled questions, one device per student, full-screen mode and optional camera checks.'],
-                ['check-circle', 'Automatic grading', 'Objective questions are marked the moment a student submits, with no manual marking.'],
-                ['chart', 'Detailed performance', 'Positions, class averages, item analysis and printable report cards for every term.'],
-                ['layers', 'Flexible configuration', 'Your own CA and exam columns, grading scale, pass mark and result release rules.'],
-                ['library', 'Large question bank', 'Import from Excel, paste from ChatGPT or Word, and reuse questions term after term.'],
-            ] as $i => [$ico, $t, $d]): ?>
-                <article class="hx-card-feature"><span class="hx-ico <?= $i % 2 ? 'hx-ico-orange' : 'hx-ico-royal' ?>"><?= icon($ico, 'h-5 w-5') ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p></article>
+                ['sliders', 'Easy exam setup', 'A step-by-step builder: pick classes, subjects and questions, set the time and publish.', 'setup', 'The exam builder, step 1: exam name, kind of exam and classes'],
+                ['shield', 'Secure online exams', 'Shuffled questions, one device per student, full-screen mode, camera checks and a live monitor.', 'monitor', 'The live exam monitor: who is writing, submitted, time left and integrity'],
+                ['check-circle', 'Automatic grading', 'Objective questions are marked the moment a student submits, with no manual marking.', 'grading', 'Exam results: average, highest, lowest, pass rate and a grade chart'],
+                ['chart', 'Detailed performance', 'Positions, class averages, broadsheets and printable report cards for every term.', 'results', 'Term results broadsheet with positions, averages and grades'],
+                ['layers', 'Flexible configuration', 'Your own CA and exam columns, grading scale, approvals, reminders and release rules.', 'config', 'School exam rules: approvals, question review and exam reminders'],
+                ['library', 'Large question bank', 'Import from Excel, paste from ChatGPT or Word, and reuse questions term after term.', 'bank', 'The question bank with subjects, review status and filters'],
+            ] as $i => [$ico, $t, $d, $shot, $alt]): ?>
+                <article class="hx-card-feature hx-card-shot" data-hx-reveal>
+                    <figure class="hx-shot"><span class="hx-shot-bar" aria-hidden="true"><i></i><i></i><i></i></span><img src="<?= e(asset('images/aremu/screens/app-' . $shot . '.webp')) ?>" width="760" height="481" alt="<?= e($alt) ?>" loading="lazy" decoding="async"></figure>
+                    <div class="hx-shot-body"><span class="hx-ico <?= $i % 2 ? 'hx-ico-orange' : 'hx-ico-royal' ?>"><?= icon($ico, 'h-5 w-5') ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p></div>
+                </article>
             <?php endforeach; ?>
         </div>
     </section>
