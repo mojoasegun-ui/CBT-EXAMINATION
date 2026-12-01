@@ -11,6 +11,19 @@ declare(strict_types=1);
 return [
     [
         'date' => '2026-12-01',
+        'title' => 'Result emails, report-entry tabs fixed, safer exam default, uploads protection',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Releasing an exam results now emails each student who sat it (and their parent or guardian, when an email is on file) the score and a link. Sent in the background by the mail queue, only the first time results are released.',
+            'Class report entries: the Attendance / Behaviour / Skills / Comments tabs now open their own tab (they were all stuck on Attendance).',
+            'Exams: "Submit automatically after this many warnings" now defaults to 5 for new exams (it was 0 = never). Existing exams keep their saved value; edit an exam to change it.',
+            'Security: public/uploads/.htaccess (blocks running any program from the uploads folder) was missing on the live server and is now uploaded.',
+        ],
+        'files' => ['app/Services/EmailService.php', 'app/Jobs/SendExamResultEmail.php', 'app/Controllers/School/ExamController.php', 'app/Core/Application.php', 'app/Models/SchoolExam.php', 'resources/views/school/report-entries/index.php', 'public/uploads/.htaccess'],
+    ],
+    [
+        'date' => '2026-12-01',
         'title' => 'New Aremu CBT logo everywhere; white hero with picture card; /aremu page refreshed',
         'commits' => ['0cf3cd4'],
         'migration' => null,

@@ -166,4 +166,52 @@ HTML;
 HTML;
         $this->mailer->send($to, $name, 'Confirm your school on ' . $this->appName, $html, "Hello,\n\nConfirm your school ({$schoolName}) here (works once, expires in 24 hours):\n\n{$url}\n\nIf you did not start this, ignore this email and nothing will be created.");
     }
+
+    /**
+     * "Your result is ready" for one student, or for their parent/guardian ($forGuardian = true).
+     * Sent when a school releases an exam's results. Holds the score, the school and a link; nothing else.
+     */
+    public function sendExamResult(string $to, string $toName, string $studentName, string $examTitle, string $schoolName, string $scoreText, string $gradeText, bool $passed, string $url, bool $forGuardian = false): void
+    {
+        if (!$this->mailer->enabled() || filter_var($to, FILTER_VALIDATE_EMAIL) === false) {
+            return;
+        }
+        $app = e($this->appName);
+        $hello = e(explode(' ', trim($toName))[0] ?: 'there');
+        $student = e($studentName);
+        $exam = e($examTitle);
+        $school = e($schoolName);
+        $score = e($scoreText);
+        $grade = $gradeText !== '' ? ' &middot; ' . e($gradeText) : '';
+        $link = e($url);
+        $colour = $passed ? '#15803d' : '#b45309';
+        $intro = $forGuardian
+            ? "Hello {$hello}, the result of <strong>{$student}</strong> for <strong>{$exam}</strong> at {$school} is ready."
+            : "Hello {$hello}, your result for <strong>{$exam}</strong> at {$school} is ready.";
+        $html = <<<HTML
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Result ready</title></head>
+<body style="margin:0;padding:0;background:#eef2f7;font-family:Arial,Helvetica,sans-serif;color:#0f172a;">
+  <div style="max-width:560px;margin:28px auto;background:#ffffff;border-radius:20px;overflow:hidden;box-shadow:0 10px 30px rgba(15,23,42,.10);">
+    <div style="background:linear-gradient(135deg,#1e3a8a,#1e40af 55%,#2563eb);padding:26px 30px;color:#ffffff;">
+      <div style="font-size:19px;font-weight:700;">{$app}</div>
+      <h1 style="margin:18px 0 4px;font-size:24px;line-height:1.25;">Your result is ready</h1>
+    </div>
+    <div style="padding:28px 30px;">
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.7;color:#334155;">{$intro}</p>
+      <div style="margin:0 0 20px;padding:18px 20px;border-radius:14px;background:#f1f5f9;text-align:center;">
+        <div style="font-size:13px;color:#64748b;">Score</div>
+        <div style="font-size:34px;font-weight:800;color:{$colour};line-height:1.2;">{$score}</div>
+        <div style="font-size:14px;color:#475569;">{$exam}{$grade}</div>
+      </div>
+      <div style="margin:22px 0;"><a href="{$link}" style="display:inline-block;background:#1e40af;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:14px 28px;border-radius:12px;">See the full result</a></div>
+      <p style="margin:0;font-size:13px;line-height:1.6;color:#64748b;">Sign in with your school code and admission number to see answers and your position.</p>
+    </div>
+    <div style="padding:16px 30px;border-top:1px solid #e2e8f0;background:#f8fafc;color:#64748b;font-size:12px;text-align:center;">Sent by {$app} for {$school}.</div>
+  </div>
+</body></html>
+HTML;
+        $plain = ($forGuardian ? "Hello,\n\nThe result of {$studentName}" : "Hello,\n\nYour result") . " for {$examTitle} at {$schoolName} is ready.\n\nScore: {$scoreText}" . ($gradeText !== '' ? " ({$gradeText})" : '') . "\n\nSee it here: {$url}\n\n" . $this->appName;
+        $this->mailer->send($to, $toName, ($forGuardian ? $studentName . ': result ready' : 'Your result is ready') . ' · ' . $examTitle, $html, $plain);
+    }
 }

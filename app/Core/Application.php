@@ -204,6 +204,7 @@ final class Application
         $container->set(Worker::class, static fn (Container $s): Worker => new Worker($s->get(Queue::class), $s, $s->get(Logger::class), [
             AttemptService::JOB_RESULT_EMAIL => SendAttemptResultEmail::class,
             \ExamCore\Services\SittingService::JOB_STATS => \ExamCore\Jobs\RecordSittingStats::class,
+            \ExamCore\Jobs\SendExamResultEmail::TYPE => \ExamCore\Jobs\SendExamResultEmail::class,
         ]));
         $container->set(Scheduler::class, static fn (Container $s): Scheduler => self::schedule($s, $root));
         // Everything else (controllers, models, services with object-only dependencies) is autowired.

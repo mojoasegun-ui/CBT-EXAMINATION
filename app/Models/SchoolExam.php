@@ -13,7 +13,7 @@ final class SchoolExam extends Model
         'result_release' => 'after_window', 'show_review' => false, 'pass_mark' => 50, 'access_code' => '',
         // Exam security (M7)
         'proctoring' => 'off', 'snapshot_minutes' => 5, 'require_fullscreen' => false, 'single_device' => true,
-        'ask_seat' => false, 'max_warnings' => 0, 'invigilator_pin' => '',
+        'ask_seat' => false, 'max_warnings' => 5, 'invigilator_pin' => '',
         // Paper exams (M9)
         'delivery' => 'cbt', 'versions' => 2, 'theory' => '', 'theory_max' => 0,
     ];

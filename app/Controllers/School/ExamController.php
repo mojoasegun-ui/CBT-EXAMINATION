@@ -142,6 +142,46 @@ final class ExamController extends SchoolController
         }
     }
 
+    /**
+     * Emails each student who sat the exam (and their parent/guardian, if an email is on file) the score. Never throws: a mail
+     * problem must not stop results being released. At most 500 emails per release (the mail queue sends them in the background).
+     */
+    private function emailResults(array $exam): int
+    {
+        try {
+            $queue = $this->container->get(\ExamCore\Core\Queue\Queue::class); // sent in the background, one email per job
+            $db = $this->container->get(\ExamCore\Core\Database::class);
+            $px = $db->tablePrefix();
+            $st = $db->connection()->prepare("SELECT u.name, u.email, sp.guardian_name, sp.guardian_email, s.percent, s.score, s.question_count
+                FROM {$px}exam_sittings s JOIN {$px}users u ON u.id = s.student_id
+                LEFT JOIN {$px}student_profiles sp ON sp.user_id = s.student_id
+                WHERE s.school_id = ? AND s.exam_id = ? AND s.status IN ('submitted', 'auto_submitted') AND s.percent IS NOT NULL
+                ORDER BY u.name LIMIT 500");
+            $st->execute([$this->schoolId(), (int) $exam['id']]);
+            $school = (string) ($this->container->get(\ExamCore\Core\TenantContext::class)->school()['name'] ?? '');
+            $pass = (float) ($exam['settings']['pass_mark'] ?? 50);
+            $url = url('/student/results');
+            $count = 0;
+            foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
+                $percent = (float) $r['percent'];
+                $scoreText = rtrim(rtrim(number_format($percent, 1), '0'), '.') . '%' . ((int) $r['question_count'] > 0 ? ' (' . (int) $r['score'] . ' of ' . (int) $r['question_count'] . ')' : '');
+                $sent = [];
+                foreach ([[(string) $r['email'], (string) $r['name'], false], [(string) $r['guardian_email'], (string) ($r['guardian_name'] ?: 'Parent'), true]] as [$to, $toName, $guardian]) {
+                    $key = strtolower(trim($to));
+                    if ($key === '' || isset($sent[$key]) || filter_var($key, FILTER_VALIDATE_EMAIL) === false) {
+                        continue;
+                    }
+                    $sent[$key] = true;
+                    $queue->push(\ExamCore\Jobs\SendExamResultEmail::TYPE, ['to' => $key, 'name' => $toName, 'student' => (string) $r['name'], 'exam' => (string) $exam['title'], 'school' => $school, 'score' => $scoreText, 'grade' => '', 'passed' => $percent >= $pass, 'url' => $url, 'guardian' => $guardian]);
+                    $count++;
+                }
+            }
+            return $count;
+        } catch (\Throwable) {
+            return 0;
+        }
+    }
+
     public function action(Request $request, array $parameters): Response
     {
         $exam = $this->find($parameters);
@@ -205,10 +245,12 @@ final class ExamController extends SchoolController
                 $this->audit->record('exam.cancelled', 'Cancelled “' . $exam['title'] . '”', 'exam', $id, schoolId: $this->schoolId());
                 return $this->redirectTo('/school/exams?tab=past', 'Exam cancelled.', 'warning');
             case 'release':
+                $firstTime = empty($exam['results_released_at']);
                 $this->exams->releaseResults($this->schoolId(), $id);
                 $this->notifyClasses($exam, 'result', 'Results are out', 'Your result for ' . $exam['title'] . ' is ready. Tap to see your score.', '/student/results');
-                $this->audit->record('exam.results_released', 'Released results of “' . $exam['title'] . '”', 'exam', $id, schoolId: $this->schoolId());
-                return $this->redirectTo('/school/exams/' . $id . '/monitor', 'Results released. Students can now see their scores.');
+                $emailed = $firstTime ? $this->emailResults($exam) : 0; // only the first release sends emails, so a second tap cannot email everyone again
+                $this->audit->record('exam.results_released', 'Released results of “' . $exam['title'] . '”' . ($emailed > 0 ? ' · ' . $emailed . ' email(s) queued' : ''), 'exam', $id, schoolId: $this->schoolId());
+                return $this->redirectTo('/school/exams/' . $id . '/monitor', 'Results released. Students can now see their scores.' . ($emailed > 0 ? ' ' . $emailed . ' email' . ($emailed === 1 ? ' was' : 's were') . ' sent to students and parents who have an email address.' : ' Students and parents without an email address on file only get the phone notification.'));
             case 'duplicate':
                 $copy = $exam;
                 $copy['title'] = mb_substr('Copy of ' . $exam['title'], 0, 160);

@@ -10,7 +10,7 @@ declare(strict_types=1);
 use ExamCore\Controllers\School\ReportEntryController;
 use ExamCore\Services\ResultService;
 
-$q = static fn (array $extra = []): string => http_build_query(['term' => $term['id'] ?? null, 'class' => $classId, 'tab' => $tab] + $extra);
+$q = static fn (array $extra = []): string => http_build_query(array_merge(['term' => $term['id'] ?? null, 'class' => $classId, 'tab' => $tab], $extra)); // array_merge: a tab passed in $extra must replace the current one
 $className = '';
 foreach ($classes as $c) {
     if ((int) $c['id'] === $classId) {
