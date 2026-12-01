@@ -51,4 +51,6 @@ return static function (Router $router, Container $container): void {
     $router->get('/exam/{token}/submit', static fn (Request $request, array $parameters) => $container->get(SimulatorController::class)->submit($parameters['token']), name: 'simulator.submit.get');
     $router->post('/exam/{token}/submit', static fn (Request $request, array $parameters) => $container->get(SimulatorController::class)->submit($parameters['token']), name: 'simulator.submit');
     $router->get('/results/{token}', static fn (Request $request, array $parameters) => $container->get(SimulatorController::class)->results($parameters['token'], $request), name: 'simulator.results');
+    // Print-shop link (signed, expires after 7 days): the question paper or answer sheets, no account needed.
+    $router->get('/print/{token}', static fn (Request $request, array $parameters) => $container->get(\ExamCore\Controllers\PrintLinkController::class)->show($request, (string) $parameters['token']), name: 'print.link');
 };

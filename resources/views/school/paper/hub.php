@@ -48,6 +48,51 @@ if ($theoryMax > 0) {
     <?php endforeach; ?>
 </div>
 
+<?php if (!empty($printLinks)):
+    $copies = max(1, $total);
+    $parts = [];
+    if ($printLinks['q'] !== null) {
+        $parts[] = 'the question paper';
+    }
+    $parts[] = $total . ' answer sheets (one per student, names printed)';
+    $msg = 'Hello, please print ' . $copies . ' copies of ' . implode(' and ', $parts) . ' for "' . $exam['title'] . '" (' . $classes . ').';
+    if ($printLinks['q'] !== null) {
+        $msg .= "\n\nQuestion paper: " . $printLinks['q'];
+    }
+    $msg .= "\nAnswer sheets: " . $printLinks['s'] . "\n\nPrint on A4, one page per side. Thank you.";
+?>
+<section class="ps-card" data-print-share data-total="<?= $total ?>">
+    <div class="ps-head">
+        <span class="ps-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-3.3-.8-2.8-1.1-4.6-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2.1 1c.3.1.5.2.5.3.1.1.1.7-.1 1.4Z"/></svg></span>
+        <div><p class="eyebrow">No printer? No laptop?</p><h2 class="font-display text-lg font-semibold text-ink">Send it to the print shop</h2>
+            <p class="mt-1 text-sm text-muted">Share a link on WhatsApp. The print shop opens it on their computer and prints; no account needed. Links stop working after <?= \ExamCore\Services\PrintLink::DAYS ?> days and never include the answers.</p></div>
+    </div>
+    <label class="ps-copies"><span>Copies</span>
+        <input class="input" type="number" min="1" max="2000" inputmode="numeric" value="<?= $copies ?>" data-ps-copies aria-label="Number of copies"></label>
+    <textarea class="sr-only" data-ps-template aria-hidden="true" tabindex="-1"><?= e($msg) ?></textarea>
+    <div class="ps-actions">
+        <a class="btn ps-wa" href="https://wa.me/?text=<?= e(rawurlencode($msg)) ?>" target="_blank" rel="noopener" data-ps-wa><svg viewBox="0 0 24 24" class="h-5 w-5" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>Send on WhatsApp</a>
+        <button type="button" class="btn btn-secondary" data-copy="<?= e($msg) ?>" data-ps-copy><?= icon('copy', 'h-4 w-4') ?>Copy message</button>
+        <?php if ($printLinks['q'] !== null): ?><a class="btn btn-ghost" href="<?= e($printLinks['q']) ?>" target="_blank" rel="noopener"><?= icon('eye', 'h-4 w-4') ?>Preview</a><?php endif; ?>
+    </div>
+</section>
+<script nonce="<?= e($cspNonce) ?>">
+(() => {
+    const box = document.querySelector("[data-print-share]");
+    if (!box) return;
+    const input = box.querySelector("[data-ps-copies]"), template = box.querySelector("[data-ps-template]").value;
+    const first = template.match(/print (\d+) copies/);
+    const update = () => {
+        const n = Math.max(1, Math.min(2000, parseInt(input.value, 10) || 1));
+        const msg = first ? template.replace(first[0], "print " + n + " copies") : template;
+        box.querySelector("[data-ps-wa]").href = "https://wa.me/?text=" + encodeURIComponent(msg);
+        box.querySelector("[data-ps-copy]").dataset.copy = msg;
+    };
+    input.addEventListener("input", update);
+})();
+</script>
+<?php endif; ?>
+
 <?php if ($keyOnly): ?>
     <p class="mt-6 flex items-start gap-2 rounded-2xl bg-soft p-4 text-sm text-muted"><?= icon('info', 'mt-0.5 h-4 w-4 shrink-0') ?><span>Found a mistake in the key after scanning? Correct it on the answer-key page: every scanned sheet is re-marked automatically, keeping what each student shaded.</span></p>
 <?php elseif (!$locked): ?>

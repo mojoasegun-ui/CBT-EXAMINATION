@@ -1805,3 +1805,17 @@ body:has(form[data-quick-form]) .pd-bottom{display:none}
     .bl-history li{flex-direction:column;align-items:flex-start}
 }
 @media (prefers-reduced-motion:reduce){.bl-status{animation:none}.bl-pulse{animation:none}}
+
+/* Print shop on WhatsApp (paper hub) + kept drafts (Add many questions) */
+.ps-card{margin-top:1.5rem;display:grid;gap:1rem;border:1px solid rgb(var(--line));border-radius:1.5rem;background:rgb(var(--card));padding:1.5rem;box-shadow:0 10px 30px -18px rgb(15 23 42/.25)}
+.ps-head{display:flex;gap:1rem;align-items:flex-start}
+.ps-icon{display:grid;place-items:center;flex:none;width:2.75rem;height:2.75rem;border-radius:.9rem;background:#e7f8ee;color:#16a34a}
+.ps-icon svg{width:1.5rem;height:1.5rem}
+.ps-copies{display:flex;align-items:center;gap:.75rem;font-size:.875rem;font-weight:600;color:rgb(var(--ink))}
+.ps-copies .input{width:7rem}
+.ps-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.ps-wa{background:#16a34a;color:#fff;border-color:#16a34a}
+.ps-wa:hover{background:#15803d;color:#fff}
+@media (max-width:640px){.ps-card{padding:1.1rem}.ps-actions .btn{flex:1 1 100%;justify-content:center}}
+.qk-restored{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:0 0 1rem;border-radius:1rem;background:#eef6ff;color:#1e3a8a;padding:.75rem 1rem;font-size:.875rem}
+.qk-restored button{font-weight:600;text-decoration:underline}

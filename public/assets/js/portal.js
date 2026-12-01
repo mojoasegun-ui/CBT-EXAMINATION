@@ -649,3 +649,13 @@
         set("battery", `${pc}%${b.charging ? " · charging" : ""}`, b.charging || pc >= 30);
     }).catch(() => {});
 })();
+
+/* "Add many questions" keeps a draft on the phone; once the save lands on the question bank, that draft is done. */
+(() => {
+    try {
+        if (sessionStorage.getItem("aremu-quick-draft-sent") === "1" && /\/bank\/?$/.test(location.pathname)) {
+            localStorage.removeItem("aremu-quick-draft");
+            sessionStorage.removeItem("aremu-quick-draft-sent");
+        }
+    } catch (e) { /* storage blocked */ }
+})();

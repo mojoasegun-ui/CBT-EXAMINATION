@@ -87,3 +87,61 @@
     }, true);
     refresh();
 })();
+
+/* Drafts stay on this phone: every change is saved locally (no data needed), restored when the page is opened again,
+   and cleared after a successful save. Saving while offline is held back with a clear message instead of failing. */
+(() => {
+    "use strict";
+    const form = document.querySelector("[data-quick-form]");
+    if (!form) return;
+    const KEY = "aremu-quick-draft";
+    const summary = form.querySelector("[data-quick-summary]");
+    const fields = () => Array.from(form.querySelectorAll("textarea[name^='q['], input[name^='q['], select[name], input[name='topic']"));
+    const failed = document.querySelector("[role=alert]") !== null; // the page came back with errors: the server's copy wins
+    const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } };
+    const save = () => {
+        const data = {};
+        fields().forEach((el) => {
+            if (el.type === "radio") { if (el.checked) data[el.name] = el.value; }
+            else if (el.value.trim() !== "") data[el.name] = el.value;
+        });
+        try { Object.keys(data).length ? localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), data })) : localStorage.removeItem(KEY); } catch (e) { /* storage full or blocked */ }
+    };
+    const draft = read();
+    if (draft && !failed && Date.now() - draft.at < 14 * 86400000) {
+        let restored = 0;
+        fields().forEach((el) => {
+            const v = draft.data[el.name];
+            if (v === undefined) return;
+            if (el.type === "radio") { el.checked = el.value === v; }
+            else if (el.value === "" || el.tagName === "SELECT") { el.value = v; restored += el.tagName === "TEXTAREA" ? 1 : 0; }
+        });
+        if (restored) {
+            form.querySelectorAll("[data-quick-card][data-later]").forEach((card) => { if (card.querySelector("textarea").value.trim()) { card.removeAttribute("data-later"); } });
+            form.dispatchEvent(new Event("input", { bubbles: true }));
+            const note = document.createElement("p");
+            note.className = "qk-restored";
+            note.innerHTML = "We kept your unsaved questions on this phone. <button type='button'>Start again</button>";
+            note.querySelector("button").addEventListener("click", () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); });
+            form.prepend(note);
+        }
+    }
+    let timer = 0;
+    form.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 400); });
+    form.addEventListener("change", save);
+    document.addEventListener("submit", (e) => {
+        if (e.target !== form || e.defaultPrevented) return;
+        save();
+        if (!navigator.onLine) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            summary.textContent = "You are offline. Your questions are kept on this phone; press Save again when you have data.";
+            summary.classList.add("is-error");
+            return;
+        }
+        try { sessionStorage.setItem(KEY + "-sent", "1"); } catch (err) {}
+    }, true);
+    // Came back to this form with errors after sending: keep the draft and forget the "sent" mark (portal.js clears the
+    // draft only when the save lands on the bank page).
+    try { sessionStorage.removeItem(KEY + "-sent"); } catch (e) {}
+})();

@@ -44,6 +44,10 @@ final class PaperController extends SchoolController
             'title' => 'Paper exam · ' . $exam['title'], 'exam' => $exam, 'versions' => $versions,
             'roster' => $roster, 'scanned' => count($scanned), 'locked' => $this->paper->paperSittingCount((int) $exam['id']) > 0,
             'theory' => PaperService::theoryQuestions($exam), 'classes' => $this->classNames($exam),
+            'printLinks' => [
+                'q' => \ExamCore\Services\AnswerKeyService::isKeyOnly($exam) ? null : url('/print/' . \ExamCore\Services\PrintLink::make($this->schoolId(), (int) $exam['id'], 'q')),
+                's' => url('/print/' . \ExamCore\Services\PrintLink::make($this->schoolId(), (int) $exam['id'], 's')),
+            ],
         ]);
     }
 
@@ -94,21 +98,7 @@ final class PaperController extends SchoolController
     public function sheets(Request $request, array $parameters): Response
     {
         $exam = $this->exam($parameters);
-        $versions = $this->paper->versions($this->schoolId(), $exam);
-        $count = count($versions);
-        $classFilter = (int) $request->query('class', 0);
-        $only = (int) $request->query('student', 0);
-        $sheets = [];
-        $indexByClass = [];
-        foreach ($this->roster($exam) as $r) {
-            $i = $indexByClass[$r['class_id']] = ($indexByClass[$r['class_id']] ?? -1) + 1;
-            if (($classFilter && (int) $r['class_id'] !== $classFilter) || ($only && (int) $r['student_id'] !== $only)) {
-                continue;
-            }
-            $v = PaperService::versionFor($i, $count);
-            $code = PaperService::sheetCode((int) $exam['id'], (int) $r['student_id'], $v);
-            $sheets[] = ['version' => $v, 'qr' => ResultService::qr($code), 'layout' => PaperService::layout($versions[$v], (int) $exam['settings']['theory_max'])] + $r;
-        }
+        $sheets = $this->paper->sheets($exam, (int) $request->query('class', 0), (int) $request->query('student', 0));
         $blank = $request->query('blank') === '1';
         return $this->page($request, 'school/paper/sheets', [
             'title' => 'Answer sheets · ' . $exam['title'], 'exam' => $exam, 'sheets' => $sheets, 'blank' => $blank,
@@ -228,21 +218,7 @@ final class PaperController extends SchoolController
     /** Students in the exam's classes with their sitting (if any). @return list<array<string, mixed>> */
     private function roster(array $exam): array
     {
-        // Only the exam's departments (when it has some); anyone already scanned always stays listed.
-        $departments = \ExamCore\Models\SchoolExam::departments($exam);
-        $dept = $departments === [] ? '' : ' AND (s.id IS NOT NULL OR COALESCE(sp.department_id, c.department_id) IN (' . implode(',', array_fill(0, count($departments), '?')) . '))';
-        $pdo = $this->service(\ExamCore\Core\Database::class)->connection();
-        $px = $this->service(\ExamCore\Core\Database::class)->tablePrefix();
-        $st = $pdo->prepare("SELECT u.id AS student_id, u.name, sp.admission_no, sp.class_id, c.name AS class_name,
-                s.id AS sitting_id, s.mode, s.version, s.score, s.percent, s.question_count, s.theory_score, s.scan_path
-            FROM {$px}school_exam_classes ec
-            JOIN {$px}student_profiles sp ON sp.class_id = ec.class_id AND sp.school_id = ? AND sp.status = 'active'
-            JOIN {$px}users u ON u.id = sp.user_id
-            JOIN {$px}school_classes c ON c.id = sp.class_id
-            LEFT JOIN {$px}exam_sittings s ON s.exam_id = ec.exam_id AND s.student_id = u.id
-            WHERE ec.exam_id = ?" . $dept . " ORDER BY c.level_order, c.name, u.name");
-        $st->execute([$this->schoolId(), (int) $exam['id'], ...$departments]);
-        return $st->fetchAll(\PDO::FETCH_ASSOC);
+        return $this->paper->roster($exam);
     }
 
     private function classNames(array $exam): string

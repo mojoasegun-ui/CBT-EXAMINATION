@@ -53,6 +53,52 @@ final class PaperService
         return $this->database->tablePrefix() . $table;
     }
 
+    /**
+     * Students in the exam's classes (and departments, when it has some) with their sitting, if any, in class order.
+     * Anyone already scanned always stays listed. Uses the exam's own school, so the print-shop link can call it too.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function roster(array $exam): array
+    {
+        $departments = SchoolExam::departments($exam);
+        $dept = $departments === [] ? '' : ' AND (s.id IS NOT NULL OR COALESCE(sp.department_id, c.department_id) IN (' . implode(',', array_fill(0, count($departments), '?')) . '))';
+        $px = $this->database->tablePrefix();
+        $st = $this->pdo()->prepare("SELECT u.id AS student_id, u.name, sp.admission_no, sp.class_id, c.name AS class_name,
+                s.id AS sitting_id, s.mode, s.version, s.score, s.percent, s.question_count, s.theory_score, s.scan_path
+            FROM {$px}school_exam_classes ec
+            JOIN {$px}student_profiles sp ON sp.class_id = ec.class_id AND sp.school_id = ? AND sp.status = 'active'
+            JOIN {$px}users u ON u.id = sp.user_id
+            JOIN {$px}school_classes c ON c.id = sp.class_id
+            LEFT JOIN {$px}exam_sittings s ON s.exam_id = ec.exam_id AND s.student_id = u.id
+            WHERE ec.exam_id = ?" . $dept . " ORDER BY c.level_order, c.name, u.name");
+        $st->execute([(int) $exam['school_id'], (int) $exam['id'], ...$departments]);
+        return $st->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * One answer sheet per student (version alternates down each class), for printing.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sheets(array $exam, int $classFilter = 0, int $only = 0): array
+    {
+        $versions = $this->versions((int) $exam['school_id'], $exam);
+        $count = count($versions);
+        $sheets = [];
+        $indexByClass = [];
+        foreach ($this->roster($exam) as $r) {
+            $i = $indexByClass[$r['class_id']] = ($indexByClass[$r['class_id']] ?? -1) + 1;
+            if (($classFilter && (int) $r['class_id'] !== $classFilter) || ($only && (int) $r['student_id'] !== $only)) {
+                continue;
+            }
+            $v = self::versionFor($i, $count);
+            $code = self::sheetCode((int) $exam['id'], (int) $r['student_id'], $v);
+            $sheets[] = ['version' => $v, 'qr' => ResultService::qr($code), 'layout' => self::layout($versions[$v], (int) $exam['settings']['theory_max'])] + $r;
+        }
+        return $sheets;
+    }
+
     // ---- Versions ------------------------------------------------------------------------
 
     /** @return array<string, list<array{paper_id:int, question_id:int, option_order:string}>> version => items */
