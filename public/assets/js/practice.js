@@ -42,6 +42,12 @@
     let current = 1;
     let deadline = D.deadline;
     let offset = D.serverNow - Date.now() / 1000;
+    // Server clock: whole seconds, stamped while the request was in flight. Take the middle of the trip and ignore
+    // differences under 1.5 s so the countdown never stutters backwards after a save.
+    const syncClock = (serverNow, sentAt) => {
+        const fresh = serverNow + 0.5 - (sentAt + Date.now()) / 2000;
+        if (Math.abs(fresh - offset) > 1.5) offset = fresh;
+    };
     let finished = false;
     let syncing = false;
     let failures = 0;
@@ -219,9 +225,10 @@
         pending = {};
         net("saving", "Saving…");
         try {
+            const sentAt = Date.now();
             const r = await post(D.urls.sync, { answers: batch });
             failures = 0;
-            offset = r.serverNow - Date.now() / 1000;
+            syncClock(r.serverNow, sentAt);
             if (r.deadline) deadline = r.deadline;
             net("ok", "Saved");
             persist();
@@ -242,8 +249,11 @@
     /* ---- Clock (mock exams) ------------------------------------------------------------------------- */
     if (deadline) {
         const warned = new Set();
+        let shown = -1;
         const tick = () => {
-            const left = Math.max(0, Math.round(deadline - (Date.now() / 1000 + offset)));
+            const left = Math.max(0, Math.ceil(deadline - (Date.now() / 1000 + offset)));
+            if (left === shown) return;
+            shown = left;
             const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
             $("[data-timer-text]").textContent = `${h ? `${h}:` : ""}${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
             const t = $("[data-timer]");
@@ -253,7 +263,7 @@
             if (left === 0 && !finished) submit(true);
         };
         tick();
-        setInterval(tick, 1000);
+        setInterval(tick, 250);
     }
 
     /* ---- Finishing ----------------------------------------------------------------------------------- */

@@ -288,8 +288,11 @@
 
     const formatTime = (seconds) => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
     const timer = document.querySelector("[data-timer]");
+    let shown = -1;
     const updateTimer = () => {
         const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (remaining === shown) return; // checked 4 times a second, redrawn when the second changes
+        shown = remaining;
         timer.textContent = formatTime(remaining);
         timer.classList.remove("bg-amber-50", "text-amber-800", "bg-red-50", "text-red-700", "animate-pulse");
         if (remaining <= 60) timer.classList.add("bg-red-50", "text-red-700", "animate-pulse");
@@ -301,7 +304,7 @@
             submitExam();
         }
     };
-    const timerInterval = window.setInterval(updateTimer, 1000);
+    const timerInterval = window.setInterval(updateTimer, 250);
     updateTimer();
 
     document.querySelectorAll("[data-previous]").forEach((button) => button.addEventListener("click", () => {

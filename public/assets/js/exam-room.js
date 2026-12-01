@@ -26,6 +26,12 @@
     let furthest = current;
     let deadline = D.deadline;
     let offset = D.serverNow - Date.now() / 1000;
+    // Server clock: whole seconds, stamped while the request was in flight. Take the middle of the trip and ignore
+    // differences under 1.5 s so the countdown never stutters backwards after a save.
+    const syncClock = (serverNow, sentAt) => {
+        const fresh = serverNow + 0.5 - (sentAt + Date.now()) / 2000;
+        if (Math.abs(fresh - offset) > 1.5) offset = fresh;
+    };
     let finished = false;
     try {
         const saved = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -253,10 +259,11 @@
         events = [];
         net("saving", "Saving…");
         try {
+            const sentAt = Date.now();
             const r = await post(D.urls.sync, { answers: batch, events: sentEvents, position: current });
             failures = 0;
             noteWarnings(r.warnings);
-            offset = r.serverNow - Date.now() / 1000;
+            syncClock(r.serverNow, sentAt);
             if (r.deadline !== deadline) {
                 if (r.deadline > deadline) toast(`Your teacher added ${Math.round((r.deadline - deadline) / 60)} minute(s).`);
                 deadline = r.deadline;
@@ -281,8 +288,11 @@
 
     /* ---- Clock ----------------------------------------------------------------------------- */
     const warned = new Set();
+    let shown = -1;
     function tick() {
-        const left = Math.max(0, Math.round(deadline - (Date.now() / 1000 + offset)));
+        const left = Math.max(0, Math.ceil(deadline - (Date.now() / 1000 + offset)));
+        if (left === shown) return; // checked 4 times a second, redrawn only when the second changes: steady, never late
+        shown = left;
         const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60), s = left % 60;
         $("[data-timer-text]").textContent = `${h ? `${h}:` : ""}${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
         const t = $("[data-timer]");
@@ -294,7 +304,8 @@
         if (left === 0 && !finished) finish(true);
     }
     tick();
-    setInterval(tick, 1000);
+    setInterval(tick, 250);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
 
     /* ---- Submit ---------------------------------------------------------------------------- */
     async function finish(auto) {

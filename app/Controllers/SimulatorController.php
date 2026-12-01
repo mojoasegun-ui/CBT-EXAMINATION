@@ -44,17 +44,17 @@ final class SimulatorController extends Controller
 
     public function index(Request $request): Response
     {
-        // Still signed in (the session has not timed out)? Show the loader and open their own dashboard. "?practice=1"
+        // Still signed in (the session has not timed out)? Show the splash and open their own dashboard. "?practice=1"
         // keeps the free practice page reachable for them.
         if ($request->query('practice') === null) {
             $home = match ($this->service(\ExamCore\Core\Auth\Guard::class)->role()) {
-                'owner' => ['/console', 'the Owner Console'],
-                'student' => ['/student', 'your exams'],
-                'school_admin', 'teacher', 'reviewer' => ['/school', 'your dashboard'],
+                'owner' => '/console',
+                'student' => '/student',
+                'school_admin', 'teacher', 'reviewer' => '/school',
                 default => null,
             };
             if ($home !== null) {
-                return new Response($this->view->render('public/splash', ['target' => url($home[0]), 'who' => $home[1]]), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
+                return new Response($this->view->render('public/splash', ['target' => url($home)]), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
             }
         }
         $sessionToken = $this->sessionToken();
