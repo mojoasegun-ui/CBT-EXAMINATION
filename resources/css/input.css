@@ -218,7 +218,9 @@ body.menu-open::before{content:"";position:fixed;inset:0;z-index:30;background:r
 .am-footer ul{display:grid;gap:.55rem;font-size:.9rem}
 .am-footer a:hover{color:#fff}
 
-.am-js .am-reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.am-js .am-reveal{transform:translateY(22px);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.am-logo-tile{display:grid;place-items:center;flex:none;width:2.6rem;height:2.6rem;border-radius:.8rem;background:#fff;box-shadow:0 8px 18px -10px rgba(2,6,23,.6)}
+.am-logo-tile img{width:2.2rem;height:2.2rem}
 .am-js .am-reveal.is-in{opacity:1;transform:none}
 @media (min-width:1024px){.am-hand{font-size:1.5rem;top:1rem;right:1.25rem}.am-float-a{width:8.5rem;left:-2rem}}
 @media (max-width:640px){.am-section{padding:3.25rem 0}.am-hand{font-size:.9rem}}

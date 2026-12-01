@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 /**
- * Aremu Systems public home page (preview). @var string $appName @var string $contact
+ * Aremu Technology public home page (the company behind Aremu CBT). @var string $appName @var string $contact
  * Everything here is real: only live modules are marked Live, and no customer numbers are claimed.
  */
 $img = static fn (string $f): string => asset('images/aremu/' . $f);
@@ -31,7 +31,9 @@ $paths = [
     'cap' => '<path d="m22 10-10-5-10 5 10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5"/>',
 ];
 $i = static fn (string $n, string $c = 'h-6 w-6'): string => '<svg class="' . $c . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . ($paths[$n] ?? '') . '</svg>';
-$brand = 'Aremu Systems';
+$brand = 'Aremu Technology';
+$mark = e(asset('images/aremu/logo/aremu-cbt-mark.svg'));
+$live = is_callable($platformStats ?? null) ? ($platformStats)() : null; // real numbers only
 $tag = 'Innovative Learning. Greater Future.';
 ?>
 <!doctype html>
@@ -41,7 +43,7 @@ $tag = 'Innovative Learning. Greater Future.';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
     <meta name="theme-color" content="#0a1f5c">
-    <meta name="description" content="<?= e($brand) ?> brings school management and ExamCore CBT together: results, report cards, exams, announcements and more for Nigerian schools.">
+    <meta name="description" content="<?= e($brand) ?> brings school management and Aremu CBT together: results, report cards, exams, announcements and more for Nigerian schools.">
     <title><?= e($brand) ?> | School management and CBT for Nigerian schools</title>
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
     <script defer src="<?= e(asset('js/aremu.js')) ?>"></script>
@@ -52,8 +54,8 @@ $tag = 'Innovative Learning. Greater Future.';
 <header class="am-header" data-am-header>
     <div class="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <a href="#top" class="flex min-w-0 items-center gap-3" aria-label="<?= e($brand) ?> home">
-            <img src="<?= e($img('cap-books.webp')) ?>" width="44" height="42" alt="" class="h-10 w-10 shrink-0 object-contain">
-            <span class="min-w-0 leading-none"><span class="block font-display text-[19px] font-extrabold uppercase tracking-wide text-white">Aremu <span class="block text-[19px] -mt-0.5">Systems</span></span></span>
+            <span class="am-logo-tile"><img src="<?= $mark ?>" width="40" height="40" alt=""></span>
+            <span class="min-w-0 leading-none"><span class="block font-display text-[19px] font-extrabold tracking-tight text-white">Aremu <span class="text-orange-400">Technology</span></span><span class="mt-1 block text-[11px] font-semibold uppercase tracking-[.18em] text-blue-200">Makers of Aremu CBT</span></span>
         </a>
 
         <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -62,7 +64,7 @@ $tag = 'Innovative Learning. Greater Future.';
                 <button type="button" class="am-link" aria-expanded="false" aria-haspopup="true" data-am-dd-btn>Our Products <?= $i('chev', 'h-4 w-4') ?></button>
                 <div class="am-dd-menu" role="menu">
                     <a role="menuitem" href="#products">School Management System</a>
-                    <a role="menuitem" href="<?= e(url('/')) ?>">ExamCore CBT (free practice)</a>
+                    <a role="menuitem" href="<?= e(url('/')) ?>">Aremu CBT (free practice)</a>
                     <a role="menuitem" href="#modules">All modules</a>
                 </div>
             </div>
@@ -117,15 +119,21 @@ $tag = 'Innovative Learning. Greater Future.';
             <div class="relative z-10 am-reveal">
                 <p class="am-pill"><span class="grid h-5 w-5 place-items-center rounded-md bg-amber-400 text-blue-950"><?= $i('cap', 'h-3.5 w-3.5') ?></span> Complete educational technology platform</p>
                 <h1 id="hero-title" class="mt-5 font-display text-[2.4rem] font-extrabold leading-[1.05] text-white sm:text-6xl lg:text-[4rem]">Smart Education for a Greater Future</h1>
-                <p class="mt-5 max-w-xl text-base leading-7 text-blue-100 sm:text-lg"><?= e($brand) ?> gives your school one platform: school management and ExamCore CBT working together, so results, exams, announcements and records live in one place.</p>
+                <p class="mt-5 max-w-xl text-base leading-7 text-blue-100 sm:text-lg"><?= e($brand) ?> gives your school one platform: school management and Aremu CBT working together, so results, exams, announcements and records live in one place.</p>
                 <div class="mt-8 flex flex-col gap-3 sm:flex-row">
                     <a href="<?= e(url('/get-started')) ?>" class="am-btn-solid am-btn-lg">Get Started Free <?= $i('arrow', 'h-5 w-5') ?></a>
                     <a href="#products" class="am-btn-outline am-btn-lg"><?= $i('play', 'h-4 w-4') ?> Learn More</a>
                 </div>
                 <dl class="mt-10 grid max-w-xl grid-cols-3 gap-3 border-t border-white/15 pt-6">
-                    <div><dt class="sr-only">Practice questions</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">1,800+</dd><dd class="text-xs text-blue-200 sm:text-sm">Practice questions</dd></div>
-                    <div><dt class="sr-only">Practice series</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">2005&ndash;2026</dd><dd class="text-xs text-blue-200 sm:text-sm">Year-named series</dd></div>
-                    <div><dt class="sr-only">Exam boards</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">3</dd><dd class="text-xs text-blue-200 sm:text-sm">JAMB, WAEC, NECO</dd></div>
+                    <?php if ($live !== null && (int) $live['schools'] > 0): ?>
+                    <div><dt class="sr-only">Schools</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl"><?= number_format((int) $live['schools']) ?></dd><dd class="text-xs text-blue-200 sm:text-sm">Schools on Aremu CBT</dd></div>
+                    <div><dt class="sr-only">Students</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl"><?= number_format((int) $live['students']) ?></dd><dd class="text-xs text-blue-200 sm:text-sm">Students</dd></div>
+                    <div><dt class="sr-only">Exams taken</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl"><?= number_format((int) $live['exams']) ?></dd><dd class="text-xs text-blue-200 sm:text-sm">Exams taken</dd></div>
+                    <?php else: ?>
+                    <div><dt class="sr-only">Exam boards</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">JAMB</dd><dd class="text-xs text-blue-200 sm:text-sm">WAEC and NECO practice</dd></div>
+                    <div><dt class="sr-only">Devices</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">Any</dd><dd class="text-xs text-blue-200 sm:text-sm">Phone or computer</dd></div>
+                    <div><dt class="sr-only">Setup</dt><dd class="font-display text-2xl font-extrabold text-white sm:text-3xl">2 min</dd><dd class="text-xs text-blue-200 sm:text-sm">To register a school</dd></div>
+                    <?php endif; ?>
                 </dl>
             </div>
             <div class="am-hero-art am-reveal" aria-hidden="true">
@@ -162,7 +170,7 @@ $tag = 'Innovative Learning. Greater Future.';
             <article class="am-card am-reveal">
                 <div class="flex items-center gap-3">
                     <span class="am-ico bg-violet-600 text-white"><?= $i('clipboard', 'h-7 w-7') ?></span>
-                    <h2 class="font-display text-xl font-extrabold text-ink sm:text-2xl">ExamCore CBT</h2>
+                    <h2 class="font-display text-xl font-extrabold text-ink sm:text-2xl">Aremu CBT</h2>
                 </div>
                 <div class="mt-4 grid items-center gap-4 sm:grid-cols-[1fr_.9fr]">
                     <div>
@@ -265,7 +273,7 @@ $tag = 'Innovative Learning. Greater Future.';
             </div>
             <div class="mt-10 grid gap-5 lg:grid-cols-3">
                 <?php foreach ([
-                    ['Starter', 'Free', 'to try us out', ['ExamCore practice CBT for students', 'One school portal with your name and logo', 'Student and teacher accounts', 'Results and basic report cards'], 'Start free', url('/get-started'), false],
+                    ['Starter', 'Free', 'to try us out', ['Aremu CBT practice for students', 'One school portal with your name and logo', 'Student and teacher accounts', 'Results and basic report cards'], 'Start free', url('/get-started'), false],
                     ['School', 'Talk to us', 'for a working school', ['Everything in Starter', 'Your school exams and question bank', 'Records and history by session and term', 'Announcements with phone alerts', 'Parent portal, attendance and fees as they launch'], 'Choose School', url('/get-started'), true],
                     ['Group', 'Talk to us', 'for several campuses', ['Everything in School', 'More than one campus under one owner', 'Priority support', 'Help moving your existing records'], 'Talk to us', '#contact', false],
                 ] as [$name, $price, $for, $list, $cta, $href, $hot]): ?>
@@ -329,10 +337,10 @@ $tag = 'Innovative Learning. Greater Future.';
     <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div class="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
             <div>
-                <p class="flex items-center gap-3 font-display text-lg font-extrabold uppercase text-white"><img src="<?= e($img('cap-books.webp')) ?>" width="40" height="38" alt="" class="h-9 w-9 object-contain" loading="lazy"><?= e($brand) ?></p>
+                <p class="flex items-center gap-3 font-display text-lg font-extrabold uppercase text-white"><span class="am-logo-tile"><img src="<?= $mark ?>" width="36" height="36" alt="" loading="lazy"></span><?= e($brand) ?></p>
                 <p class="mt-3 max-w-xs text-sm leading-6 text-blue-200"><?= e($tag) ?></p>
             </div>
-            <div><h3>Products</h3><ul><li><a href="#products">School Management</a></li><li><a href="<?= e(url('/')) ?>">ExamCore CBT</a></li><li><a href="#modules">Modules</a></li></ul></div>
+            <div><h3>Products</h3><ul><li><a href="#products">School Management</a></li><li><a href="<?= e(url('/')) ?>">Aremu CBT</a></li><li><a href="#modules">Modules</a></li></ul></div>
             <div><h3>Company</h3><ul><li><a href="#about">About us</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">Questions</a></li></ul></div>
             <div><h3>Sign in</h3><ul><li><a href="<?= e(url('/student/login')) ?>">Student</a></li><li><a href="<?= e(url('/login')) ?>">Teacher or admin</a></li><li><a href="<?= e(url('/check-result')) ?>">Check a result</a></li></ul></div>
         </div>

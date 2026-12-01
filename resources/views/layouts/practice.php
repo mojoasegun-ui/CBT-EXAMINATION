@@ -19,7 +19,7 @@ $nav = [['/practice', 'Practice', 'sparkles'], ['/practice/mock', 'Mock exam', '
 <header class="sticky top-0 z-40 border-b border-line bg-card/90 backdrop-blur-xl">
     <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <a href="<?= e(url('/practice')) ?>" class="group flex min-w-0 items-center gap-2.5" aria-label="Practice Centre home">
-            <span class="shine grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-signature shadow-[0_8px_18px_-8px_rgb(var(--brand)/.7)]"><?php $markClass = 'h-[18px] w-[18px]'; require __DIR__ . '/../partials/brand-mark.php'; ?></span>
+            <span class="shine grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-white ring-1 ring-line shadow-[0_8px_18px_-10px_rgb(var(--brand)/.5)]"><?php $markClass = 'h-7 w-7'; require __DIR__ . '/../partials/brand-mark.php'; ?></span>
             <span class="truncate font-display text-[16px] font-semibold tracking-tight text-ink">Practice Centre</span>
         </a>
         <div class="flex shrink-0 items-center gap-2">

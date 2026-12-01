@@ -11,6 +11,18 @@ declare(strict_types=1);
 return [
     [
         'date' => '2026-12-01',
+        'title' => 'New Aremu CBT logo everywhere; white hero with picture card; /aremu page refreshed',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Logo: the graduation cap on a computer screen with an orange tick (vector, public/assets/images/aremu/logo/aremu-cbt-mark.svg) in the front page header and sign-in card, sidebar, sign-in pages, practice pages, splash, browser tab and phone app icons.',
+            'Sign-in front page (tablet and desktop): white hero; one large picture card on the left with the headline, points and buttons over it (slow zoom, text slide-in, floating badge); sign-in card on the right; white top menu. Phones keep the banner slider.',
+            '/aremu page: renamed to Aremu Technology with the new logo, real platform numbers instead of fixed figures, and sections/images that are always visible (scroll animation only slides them up).',
+        ],
+        'files' => ['public/assets/images/aremu/logo/aremu-cbt-mark.svg', 'public/assets/icons/*.png', 'resources/views/partials/brand-mark.php', 'resources/views/partials/front-vars.php', 'resources/views/layouts/signin.php', 'resources/views/marketing/aremu.php', 'resources/css/portal.css', 'resources/css/input.css'],
+    ],
+    [
+        'date' => '2026-12-01',
         'title' => 'Front page: big centre picture, real app screenshots; results chart labels',
         'commits' => ['e315061'],
         'migration' => null,

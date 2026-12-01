@@ -65,6 +65,9 @@ require __DIR__ . '/../partials/front-vars.php';
                             <figcaption><b>Free JAMB · WAEC · NECO practice</b></figcaption>
                         </figure>
                     </div>
+                    <div class="hx-chips" aria-hidden="true">
+                        <span class="hx-chip hx-chip-b"><?= icon('check-circle', 'h-4 w-4') ?>Marked instantly · <b>92%</b></span>
+                    </div>
                     <div class="hx-dots" data-hx-dots hidden><?php for ($s = 0; $s < 3; $s++): ?><button type="button" aria-label="Show slide <?= $s + 1 ?>" <?= $s === 0 ? 'aria-current="true"' : '' ?>></button><?php endfor; ?></div>
                 </div>
             </div>
