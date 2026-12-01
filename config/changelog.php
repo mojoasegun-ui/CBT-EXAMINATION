@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'Result emails, report-entry tabs fixed, safer exam default, uploads protection',
-        'commits' => ['(this release)'],
+        'commits' => ['9927d6a'],
         'migration' => null,
         'changes' => [
             'Releasing an exam results now emails each student who sat it (and their parent or guardian, when an email is on file) the score and a link. Sent in the background by the mail queue, only the first time results are released.',
