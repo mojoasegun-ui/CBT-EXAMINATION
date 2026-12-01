@@ -1821,7 +1821,8 @@ body:has(form[data-quick-form]) .pd-bottom{display:none}
 .qk-restored button{font-weight:600;text-decoration:underline}
 
 /* ================= Sidebar v2: quick actions, find a page, folder groups ================= */
-#sidebar{background:linear-gradient(180deg,#0c2d94 0%,#0a2172 48%,#071650 100%)!important;box-shadow:12px 0 40px -28px rgba(7,22,80,.9)}
+#sidebar{background:linear-gradient(180deg,#0c2d94 0%,#0a2172 48%,#071650 100%)!important}
+@media (min-width:1024px){#sidebar{box-shadow:12px 0 40px -28px rgba(7,22,80,.9)}}
 #sidebar::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 40% at 0% 0%,rgba(96,165,250,.22),transparent 70%),radial-gradient(70% 30% at 100% 100%,rgba(249,115,22,.10),transparent 70%)}
 #sidebar>*{position:relative;z-index:1}
 .sb-tools{display:grid;gap:.55rem;padding:.25rem 1rem .75rem;z-index:5!important}
@@ -1877,3 +1878,5 @@ html[data-text="1"] main,html[data-text="1"] #sidebar nav{zoom:1.12}
 html[data-text="2"] main,html[data-text="2"] #sidebar nav{zoom:1.25}
 html[data-text="3"] main,html[data-text="3"] #sidebar nav{zoom:1.4}
 @media (prefers-reduced-motion:reduce){.sb-quick-menu,.sb-group[open]>ul,.ts-menu{animation:none}#sidebar .nav-link:hover{transform:none}}
+.ts-theme{display:flex;align-items:center;gap:.55rem;width:100%;margin-top:.7rem;padding:.6rem .75rem;border-radius:.8rem;border:1px solid rgb(var(--line));background:rgb(var(--soft));font-size:.85rem;font-weight:600;color:rgb(var(--ink))}
+@media (min-width:640px){.ts-theme{display:none}}

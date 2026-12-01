@@ -164,7 +164,7 @@ $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
             <button type="button" class="btn btn-secondary btn-icon hidden" data-install-app aria-label="Install the app" title="Install the app"><?= icon('download', 'h-[18px] w-[18px]') ?></button>
             <span class="pd-me"><span class="av"><?= e(initials((string) $user['name'])) ?></span><span><b><?= e(explode(' ', trim((string) $user['name']))[0]) ?></b><small><?= e($roleLabels[$user['role']] ?? $user['role']) ?></small></span></span>
             <?php require __DIR__ . '/../partials/text-size.php'; ?>
-            <button type="button" class="btn btn-secondary btn-icon" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode"><?= icon('moon', 'h-[18px] w-[18px] dark:hidden') ?><?= icon('sun', 'hidden h-[18px] w-[18px] dark:block') ?></button>
+            <button type="button" class="btn btn-secondary btn-icon hidden sm:inline-flex" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode"><?= icon('moon', 'h-[18px] w-[18px] dark:hidden') ?><?= icon('sun', 'hidden h-[18px] w-[18px] dark:block') ?></button>
         </div>
     </header>
 
