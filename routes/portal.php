@@ -120,6 +120,7 @@ return static function (Router $router, Container $container): void {
         $router->post('/branding', [\ExamCore\Controllers\Console\BrandingController::class, 'save']);
         $router->post('/branding/reset', [\ExamCore\Controllers\Console\BrandingController::class, 'reset']);
         $router->get('/flyer', [\ExamCore\Controllers\FlyerController::class, 'console']);
+        $router->get('/guide', [\ExamCore\Controllers\Console\GuideController::class, 'index']);
         $router->get('/system', [ConsoleController::class, 'system']);
         $router->post('/system/backup', [ConsoleController::class, 'backup']);
         $router->get('/system/backups/{file}', [ConsoleController::class, 'downloadBackup']);

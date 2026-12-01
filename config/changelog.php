@@ -1,0 +1,86 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Updates log shown in Owner Console → Developer guide → Updates. Newest first.
+ * Add one entry for EVERY release to the live site, before uploading: what changed (plain words), the Git commit(s),
+ * any database update number, and the main files, so a future developer can follow the history.
+ *
+ * @return list<array{date:string, title:string, commits:list<string>, migration:?string, changes:list<string>, files:list<string>}>
+ */
+return [
+    [
+        'date' => '2026-12-01',
+        'title' => 'Developer guide and updates log in the Owner Console',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Owner Console → Developer guide: how a page is made, where files live, migrations, the safe release routine, finding errors, editing safely.',
+            'Updates log: every release with what changed, commits, database update and main files (from config/changelog.php).',
+        ],
+        'files' => ['app/Controllers/Console/GuideController.php', 'resources/views/console/guide/index.php', 'config/changelog.php', 'routes/portal.php', 'resources/views/layouts/portal.php'],
+    ],
+    [
+        'date' => '2026-12-01',
+        'title' => 'Cheating alert, splash screen, steady exam clock',
+        'commits' => ['9d8ba78', '298bf05'],
+        'migration' => null,
+        'changes' => [
+            'At a student\'s 2nd warning (left the app, left full screen, copied, camera off, no face, another face, face mismatch) every school admin and the teacher who set the exam get one push alert, linking to the student\'s exam report with the timeline and camera photos. Once per sitting.',
+            'People still signed in who open the app see a short animated splash, then their own dashboard. Expired sessions see the normal front page.',
+            'Exam countdown (school exams, mock and free practice) is checked 4 times a second and corrected for network delay, so it no longer stutters backwards on a slow host.',
+        ],
+        'files' => ['app/Services/CheatAlertService.php', 'app/Controllers/Student/ExamRoomController.php', 'app/Controllers/SimulatorController.php', 'resources/views/public/splash.php', 'public/assets/js/exam-room.js', 'public/assets/js/practice.js', 'public/assets/js/simulator.js', 'resources/views/school/exams/report.php'],
+    ],
+    [
+        'date' => '2026-12-01',
+        'title' => 'Print shop on WhatsApp, offline question drafts',
+        'commits' => ['f810169'],
+        'migration' => null,
+        'changes' => [
+            'Paper exam page: "Send it to the print shop" makes signed links (7 days) to the question paper and the named answer sheets, never the marking scheme. WhatsApp button, copies count and copy message.',
+            'Add many questions keeps unsaved questions on the phone (no data needed) until they are saved.',
+        ],
+        'files' => ['app/Services/PrintLink.php', 'app/Controllers/PrintLinkController.php', 'app/Services/PaperService.php', 'resources/views/school/paper/hub.php', 'public/assets/js/bank-quick.js', 'routes/web.php'],
+    ],
+    [
+        'date' => '2026-12-01',
+        'title' => 'Billing by verified bank transfer',
+        'commits' => ['6585be7'],
+        'migration' => '035 (payments table, schools.suspend_reason)',
+        'changes' => [
+            'Schools choose a plan, pay by bank transfer with a reference, upload the receipt picture; the owner confirms or rejects in Owner Console → Payments.',
+            'Reminders 7, 3 and 1 days before the end, 7 days grace, then the school is paused (never during a running exam); the admin can still reach Plan & billing to pay.',
+            'Bank details are entered by the owner in Payments → Bank details (never written in code).',
+        ],
+        'files' => ['app/Services/BillingService.php', 'app/Services/ReceiptStore.php', 'app/Controllers/School/BillingController.php', 'app/Controllers/Console/PaymentController.php', 'app/Middleware/Authenticate.php', 'database/migrations/2026_12_01_000035_billing_payments.php'],
+    ],
+    [
+        'date' => '2026-12-01',
+        'title' => 'Pricing page, departments, Add many questions, mobile front door',
+        'commits' => ['49ad640', 'e517bfa', '2e2a6b7'],
+        'migration' => null,
+        'changes' => [
+            'Public pricing page with real plans, term/year switch, cost calculator and parent-pay split.',
+            'Exams can be for selected departments only (e.g. SS 3 Science); enforced everywhere the exam appears.',
+            'Add up to 20 questions at once; exam builder subject counts fixed; app-style phone front door with slider and slide-up sign-in.',
+        ],
+        'files' => ['app/Controllers/MarketingController.php', 'app/Models/SchoolExam.php', 'app/Controllers/BankController.php', 'resources/views/layouts/signin.php'],
+    ],
+    [
+        'date' => '2026-11-30',
+        'title' => 'Aremu CBT sign-in and front door',
+        'commits' => ['09cce62', '6fe8f9c', 'b3f2c34', 'b75b63f', '2d01f4c'],
+        'migration' => null,
+        'changes' => ['New branded sign-in with Student / Teacher / Admin tabs, live statistics and product sections.'],
+        'files' => ['resources/views/layouts/signin.php', 'public/assets/js/signin.js', 'resources/css/portal.css'],
+    ],
+    [
+        'date' => '2026-11-29',
+        'title' => 'School workflow: score sheet, report cards, reminders, sign-in sessions',
+        'commits' => ['20e3788', '3770820'],
+        'migration' => '030–034',
+        'changes' => ['Answer-key paper tests, exam rules, assessment scheme, score sheet, report card settings, exam reminders, owner-set sign-in session lengths.'],
+        'files' => ['app/Services/ScoreSheetService.php', 'app/Services/ReportDetailsService.php', 'app/Services/ExamReminderService.php', 'app/Services/Auth/SessionPolicy.php'],
+    ],
+];
