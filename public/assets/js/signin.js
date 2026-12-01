@@ -81,3 +81,95 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && burger.getAttribute("aria-expanded") === "true") { set(false); burger.focus(); } });
     window.addEventListener("resize", () => { if (window.innerWidth > 1099) set(false); }, { passive: true });
 })();
+
+/* Phones: hero slider (swipe, dots, gentle autoplay that stops when touched) and the sign-in card as a slide-up sheet. */
+(() => {
+    "use strict";
+    const phone = window.matchMedia("(max-width: 767px)");
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // ---- Slider ---------------------------------------------------------------------------------------------------
+    const track = document.querySelector("[data-hx-track]");
+    const dots = document.querySelector("[data-hx-dots]");
+    if (track && dots) {
+        const slides = Array.from(track.querySelectorAll(".hx-slide-m")); // the phone banner slides (the desktop picture is hidden there)
+        const buttons = Array.from(dots.children);
+        let index = 0;
+        let timer = 0;
+        const go = (i, smooth = true) => {
+            index = (i + slides.length) % slides.length;
+            track.scrollTo({ left: slides[index].offsetLeft - track.offsetLeft, behavior: smooth && !reduce ? "smooth" : "auto" });
+        };
+        const mark = () => buttons.forEach((b, i) => (i === index ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+        const stop = () => { clearInterval(timer); timer = 0; };
+        const start = () => { if (!reduce && phone.matches && !timer) timer = setInterval(() => go(index + 1), 4500); };
+        buttons.forEach((b, i) => b.addEventListener("click", () => { stop(); go(i); }));
+        let frame = 0;
+        track.addEventListener("scroll", () => {
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+                if (i !== index) { index = Math.max(0, Math.min(slides.length - 1, i)); mark(); }
+            });
+        }, { passive: true });
+        ["pointerdown", "touchstart", "focusin"].forEach((t) => track.addEventListener(t, stop, { passive: true }));
+        const setup = () => { dots.hidden = !phone.matches; if (phone.matches) start(); else { stop(); track.scrollLeft = 0; } };
+        phone.addEventListener("change", setup);
+        document.addEventListener("visibilitychange", () => (document.hidden ? stop() : start()));
+        setup();
+    }
+
+    // ---- Sign-in sheet ------------------------------------------------------------------------------------------------
+    const login = document.querySelector("[data-hx-login]");
+    const backdrop = document.querySelector("[data-hx-backdrop]");
+    const bar = document.querySelector("[data-hx-mbar]");
+    if (!login || !backdrop) return;
+    let lastFocus = null;
+    const isOpen = () => login.classList.contains("is-open");
+    const open = () => {
+        if (!phone.matches) { login.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); return; }
+        lastFocus = document.activeElement;
+        backdrop.hidden = false;
+        requestAnimationFrame(() => { login.classList.add("is-open"); backdrop.classList.add("is-open"); });
+        document.documentElement.classList.add("hx-locked");
+        const panel = login.querySelector("[data-si-panel]:not([hidden])") || login;
+        const field = panel.querySelector("input:not([type=hidden]):not([type=checkbox])");
+        setTimeout(() => field?.focus({ preventScroll: true }), 320);
+    };
+    const close = () => {
+        login.classList.remove("is-open");
+        backdrop.classList.remove("is-open");
+        document.documentElement.classList.remove("hx-locked");
+        setTimeout(() => { if (!isOpen()) backdrop.hidden = true; }, 320);
+        if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus({ preventScroll: true });
+    };
+    // The hero isolates its layers, which would keep the sheet under the backdrop: on phones the card lives at the top
+    // level of the page, and goes back to its place in the hero on bigger screens.
+    const home = document.createComment("sign-in card");
+    login.parentNode.insertBefore(home, login);
+    const mode = () => {
+        const sheet = phone.matches;
+        if (sheet && login.parentNode !== document.body) document.body.appendChild(login);
+        if (!sheet && login.parentNode === document.body) home.parentNode.insertBefore(login, home.nextSibling);
+        document.body.classList.toggle("hx-sheet-mode", sheet);
+        if (sheet) { login.setAttribute("role", "dialog"); login.setAttribute("aria-modal", "true"); login.setAttribute("aria-label", "Sign in"); }
+        else { login.removeAttribute("role"); login.removeAttribute("aria-modal"); login.removeAttribute("aria-label"); if (isOpen()) close(); }
+    };
+    document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-hx-open-login]")) { e.preventDefault(); open(); }
+        else if (e.target.closest("[data-hx-close-login]") || e.target === backdrop) close();
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen()) close(); });
+    phone.addEventListener("change", mode);
+    mode();
+    // The quick bar appears once the main "Log In" button has scrolled away.
+    if (bar) {
+        const cta = document.querySelector(".hx-mobile-cta");
+        const toggle = () => bar.classList.toggle("is-shown", phone.matches && !!cta && cta.getBoundingClientRect().bottom < 0 && !isOpen());
+        window.addEventListener("scroll", toggle, { passive: true });
+        toggle();
+    }
+    // Back after a failed sign-in, or opened with #login: show the sheet straight away.
+    if (phone.matches && (document.body.dataset.hxOpen === "1" || location.hash === "#login")) open();
+})();

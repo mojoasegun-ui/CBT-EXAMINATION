@@ -28,9 +28,9 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
 <head>
     <?php require __DIR__ . '/../partials/portal/head.php'; ?>
     <link rel="preload" as="image" href="<?= $home('aremu-cbt-students-3d.webp') ?>" media="(min-width: 768px)" fetchpriority="high">
-    <link rel="preload" as="image" href="<?= $home('aremu-cbt-students-3d-m.webp') ?>" media="(max-width: 767px)" fetchpriority="high">
+    <link rel="preload" as="image" href="<?= $home('slide-students.webp') ?>" media="(max-width: 767px)" fetchpriority="high">
 </head>
-<body class="hx-body">
+<body class="hx-body" data-hx-open="<?= !empty($errors) || (is_array($flash ?? null) && ($flash['type'] ?? '') === 'error') ? '1' : '0' ?>">
 <?php require __DIR__ . '/../partials/portal/toasts.php'; ?>
 <a class="hx-skip" href="#login">Skip to sign in</a>
 
@@ -63,13 +63,38 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
                 <p class="hx-badge"><?= icon('list-checks', 'h-4 w-4') ?>Computer-Based Testing Platform</p>
                 <h1 class="hx-title">Complete <span>CBT Solution</span> for Schools</h1>
                 <p class="hx-lead">Create, conduct and manage secure computer-based tests, exams and assessments with real-time results.</p>
+                <div class="hx-mobile-cta">
+                    <a class="hx-btn hx-btn-orange hx-btn-lg" href="#login" data-hx-open-login><?= icon('arrow-right', 'h-5 w-5') ?>Log In to CBT</a>
+                    <a class="hx-btn hx-btn-light hx-btn-lg" href="<?= e(url('/get-started')) ?>"><?= icon('school', 'h-5 w-5') ?>For Schools</a>
+                </div>
             </div>
 
             <div class="hx-visual">
-                <picture>
-                    <source media="(max-width: 767px)" srcset="<?= $home('aremu-cbt-students-3d-m.webp') ?>" width="860" height="484">
-                    <img src="<?= $home('aremu-cbt-students-3d.webp') ?>" width="1500" height="844" alt="Two Aremu CBT students smiling beside a laptop and a CBT examination screen" fetchpriority="high" decoding="async">
-                </picture>
+                <!-- Desktop shows the full illustration (hx-slide-d); phones get a full-width banner slider of three images (hx-slide-m) with the headline over it. -->
+                <div class="hx-slider" data-hx-slider role="region" aria-roledescription="carousel" aria-label="What <?= e($appName) ?> does">
+                    <div class="hx-track" data-hx-track>
+                        <figure class="hx-slide hx-slide-d">
+                            <picture>
+                                <source media="(max-width: 767px)" srcset="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="1" height="1"><?php /* phones show the banner slides instead: skip the big picture */ ?>
+                                <img src="<?= $home('aremu-cbt-students-3d.webp') ?>" width="1500" height="844" alt="Two Aremu CBT students smiling beside a laptop and a CBT examination screen" fetchpriority="high" decoding="async">
+                            </picture>
+                            <figcaption><b>Everything for school exams</b><span>CBT, practice and results in one place</span></figcaption>
+                        </figure>
+                        <figure class="hx-slide hx-slide-m" aria-roledescription="slide" aria-label="1 of 3">
+                            <img src="<?= $home('slide-students.webp') ?>" width="760" height="646" alt="Two students with an Aremu CBT laptop and tablet" fetchpriority="high" decoding="async">
+                            <figcaption><b>Results in minutes</b></figcaption>
+                        </figure>
+                        <figure class="hx-slide hx-slide-m" aria-roledescription="slide" aria-label="2 of 3">
+                            <img src="<?= $home('slide-exam.webp') ?>" width="760" height="569" alt="A CBT examination screen with a countdown timer, question grid and answer options" loading="lazy" decoding="async">
+                            <figcaption><b>Real CBT exam experience</b></figcaption>
+                        </figure>
+                        <figure class="hx-slide hx-slide-m" aria-roledescription="slide" aria-label="3 of 3">
+                            <img src="<?= $home('slide-practice.webp') ?>" width="600" height="581" alt="A checklist showing CBT, mock test, practice and results" loading="lazy" decoding="async">
+                            <figcaption><b>Free JAMB · WAEC · NECO practice</b></figcaption>
+                        </figure>
+                    </div>
+                    <div class="hx-dots" data-hx-dots hidden><?php for ($s = 0; $s < 3; $s++): ?><button type="button" aria-label="Show slide <?= $s + 1 ?>" <?= $s === 0 ? 'aria-current="true"' : '' ?>></button><?php endfor; ?></div>
+                </div>
             </div>
 
             <div class="hx-points">
@@ -85,8 +110,9 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
                 </div>
             </div>
 
-            <div class="hx-login" id="login">
+            <div class="hx-login" id="login" data-hx-login>
                 <div class="hx-card sx-card">
+                    <button type="button" class="hx-sheet-close" data-hx-close-login aria-label="Close sign in"><?= icon('x', 'h-5 w-5') ?></button>
                     <div class="hx-card-head">
                         <span class="hx-card-cap"><?= $cap ?></span>
                         <p class="hx-card-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></p>
@@ -165,6 +191,11 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
     </section>
     <?php endif; ?>
 </main>
+<div class="hx-backdrop" data-hx-backdrop hidden></div>
+<nav class="hx-mbar" data-hx-mbar aria-label="Quick actions">
+    <a class="hx-btn hx-btn-orange" href="#login" data-hx-open-login><?= icon('arrow-right', 'h-5 w-5') ?>Log In to CBT</a>
+    <a class="hx-btn hx-btn-light" href="<?= e(url('/')) ?>"><?= icon('book', 'h-5 w-5') ?>Practise free</a>
+</nav>
 
 <footer class="hx-footer">
     <div class="hx-footer-in">

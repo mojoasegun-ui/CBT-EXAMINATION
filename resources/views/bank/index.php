@@ -12,6 +12,7 @@ $query = array_filter(['q' => $filters['q'], 'subject' => $filters['subject'], '
         <?php if ($area === 'school'): ?><a href="<?= e(url('/school/bank/platform')) ?>" class="btn btn-secondary"><?= icon('library') ?>Platform bank</a><?php endif; ?>
         <a href="<?= e(url($base . '/passages')) ?>" class="btn btn-secondary"><?= icon('book') ?>Passages</a>
         <a href="<?= e(url($base . '/import')) ?>" class="btn btn-secondary"><?= icon('upload') ?>Import</a>
+        <a href="<?= e(url($base . '/quick')) ?>" class="btn btn-secondary"><?= icon('list-checks') ?>Add many</a>
         <a href="<?= e(url($base . '/create')) ?>" class="btn btn-primary"><?= icon('plus') ?>New question</a>
     </div>
 </div>

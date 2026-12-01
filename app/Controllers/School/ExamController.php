@@ -419,12 +419,33 @@ final class ExamController extends SchoolController
     /** @return array<string, mixed> */
     private function formData(): array
     {
+        // Counts are keyed by the subject name in lower case without outer spaces: the database matches subjects that way
+        // when it picks questions, so "Mathematics", "mathematics " and "MATHEMATICS" must count together here too.
+        $ready = [];
+        $waiting = [];
+        foreach ($this->bank->health($this->schoolId()) as $row) {
+            $key = self::subjectKey($row['subject']);
+            $ready[$key] = ($ready[$key] ?? 0) + $row['published'];
+            $waiting[$key] = ($waiting[$key] ?? 0) + $row['review'] + $row['draft'];
+        }
+        $topics = [];
+        foreach ($this->bank->publishedTopics($this->schoolId()) as $subject => $list) {
+            foreach ($list as $topic => $n) {
+                $topics[self::subjectKey($subject)][$topic] = ($topics[self::subjectKey($subject)][$topic] ?? 0) + $n;
+            }
+        }
         return ['classOptions' => $this->allowedClasses(), 'subjectNames' => array_column($this->subjects->all($this->schoolId(), true), 'name'),
-            'bankHealth' => array_column($this->bank->health($this->schoolId()), 'published', 'subject'),
-            'topicCounts' => $this->bank->publishedTopics($this->schoolId()),
+            'bankHealth' => $ready, 'bankWaiting' => $waiting,
+            'topicCounts' => $topics,
             'platformBank' => $this->service(\ExamCore\Core\TenantContext::class)->hasFeature('global_question_bank'),
             'needsApproval' => $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role()),
             'assessmentColumns' => $this->assessmentColumns()];
+    }
+
+    /** The key subjects are compared by (matches how MySQL compares them when exams pick questions). */
+    public static function subjectKey(string $subject): string
+    {
+        return mb_strtolower(trim($subject));
     }
 
     /** @return list<array{key:string, label:string, max:int, exam:bool}> the school's assessment scheme (empty = CA/Exam split) */

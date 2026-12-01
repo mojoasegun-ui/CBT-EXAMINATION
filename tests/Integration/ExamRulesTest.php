@@ -41,7 +41,7 @@ final class ExamRulesTest extends TenantTestCase
 
     public function testDefaultsKeepTodaysBehaviour(): void
     {
-        self::assertSame(['exam_approval' => false, 'question_review' => true], $this->rules->rules($this->schoolA));
+        self::assertSame(['exam_approval' => false, 'question_review' => true, 'reminders' => true], $this->rules->rules($this->schoolA));
         self::assertFalse($this->rules->examNeedsApproval($this->schoolA, User::ROLE_TEACHER), 'Teachers publish their own exams, as before.');
         self::assertFalse($this->rules->canPublishQuestions($this->schoolA, User::ROLE_TEACHER), 'Teachers\' questions are reviewed, as before.');
         self::assertTrue($this->rules->canPublishQuestions($this->schoolA, User::ROLE_SCHOOL_ADMIN));

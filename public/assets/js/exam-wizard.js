@@ -14,6 +14,9 @@
     const plural = (n, word) => `${n} ${n === 1 ? word : (word.endsWith("s") ? word + "es" : word + "s")}`;
 
     const topics = json(form.dataset.topics);
+    const waiting = json(form.dataset.waiting || "{}");
+    // Subject names are matched like the database does when it picks questions: ignoring capitals and outer spaces.
+    const key = (subject) => String(subject || "").trim().toLowerCase();
     const bank = json(form.dataset.bank);
     const panels = $$("[data-ew-step]");
     const stepButtons = [...document.querySelectorAll("[data-ew-goto]")];
@@ -57,11 +60,11 @@
         const count = Math.max(1, Number($("[data-ew-count]", card).value) || 0);
         const chosenTopics = $("[data-ew-topics-value]", card).value.split(",").map((t) => t.trim()).filter(Boolean);
         const diff = $("[data-ew-diff]:checked", card)?.value || "";
-        let available = Number(bank[subject] || 0);
-        if (subject && chosenTopics.length && topics[subject]) {
-            available = chosenTopics.reduce((sum, t) => sum + Number(topics[subject][t] || 0), 0);
+        let available = Number(bank[key(subject)] || 0);
+        if (subject && chosenTopics.length && topics[key(subject)]) {
+            available = chosenTopics.reduce((sum, t) => sum + Number(topics[key(subject)][t] || 0), 0);
         }
-        return { subject, mode, count, chosenTopics, diff, available };
+        return { subject, mode, count, chosenTopics, diff, available, waiting: Number(waiting[key(subject)] || 0) };
     };
 
     const renderTopics = (card) => {
@@ -69,7 +72,7 @@
         const box = $("[data-ew-topics]", card);
         const wrap = $("[data-ew-topics-wrap]", card);
         const hidden = $("[data-ew-topics-value]", card);
-        const list = subject && topics[subject] ? Object.entries(topics[subject]) : [];
+        const list = subject && topics[key(subject)] ? Object.entries(topics[key(subject)]) : [];
         const chosen = new Set(hidden.value.split(",").map((t) => t.trim()).filter(Boolean));
         wrap.hidden = list.length === 0;
         box.innerHTML = list.map(([t, n]) => `<label class="ew-chip"><input type="checkbox" value="${esc(t)}" ${chosen.has(t) ? "checked" : ""}><span>${esc(t)} <small>${n}</small></span></label>`).join("");
@@ -91,10 +94,10 @@
         if (!s.subject) { out.innerHTML = ""; return; }
         if (s.available === 0) {
             out.classList.add("is-bad");
-            out.innerHTML = `<b>No published ${esc(s.subject)} questions${scope} yet.</b> Add some to the question bank first (a new tab opens, so you keep this form).${actions}`;
+            out.innerHTML = `<b>No published ${esc(s.subject)} questions${scope} yet.</b> ${s.waiting ? `${s.waiting} ${s.waiting === 1 ? "is" : "are"} waiting for review: approve ${s.waiting === 1 ? "it" : "them"} in the Question bank (Review tab) to use ${s.waiting === 1 ? "it" : "them"} here.` : "Add some to the question bank first (a new tab opens, so you keep this form)."}${actions}`;
         } else if (s.available < s.count) {
             out.classList.add("is-bad");
-            out.innerHTML = `<b>Only ${s.available} question${s.available === 1 ? "" : "s"} ready${scope}, but you asked for ${s.count}.</b> Lower the number or add more questions.${actions}`;
+            out.innerHTML = `<b>Only ${s.available} question${s.available === 1 ? "" : "s"} ready${scope}, but you asked for ${s.count}.</b> ${s.waiting ? `${s.waiting} more ${s.waiting === 1 ? "is" : "are"} waiting for review in the Question bank. Approve them, lower the number, or add more questions.` : "Lower the number or add more questions."}${actions}`;
         } else if (s.mode === "fixed") {
             out.classList.add("is-ok");
             out.innerHTML = `${s.available} questions ready${scope}${diffNote}. After you save, you tick the ${s.count} you want.`;

@@ -55,6 +55,7 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
 <form method="post" action="<?= e($action) ?>" class="mt-5 pb-28" data-exam-wizard data-start-step="<?= $stepOf($errors) ?>" data-submit-once novalidate
       data-topics="<?= e(json_encode($topicCounts, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) ?: '{}') ?>"
       data-bank="<?= e(json_encode($bankHealth, JSON_UNESCAPED_UNICODE) ?: '{}') ?>"
+      data-waiting="<?= e(json_encode($bankWaiting ?? [], JSON_UNESCAPED_UNICODE) ?: '{}') ?>"
       data-bank-url="<?= e(url('/school/bank/create')) ?>" data-platform-url="<?= $platformBank ? e(url('/school/bank/platform')) : '' ?>">
     <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
 
@@ -131,7 +132,7 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
                 <label class="block"><span class="label">Subject</span>
                     <select class="select" name="papers[<?= $i ?>][subject]" data-ew-subject>
                         <option value=""><?= $i === 0 ? 'Choose a subject' : 'None' ?></option>
-                        <?php foreach ($subjectNames as $name): $n = (int) ($bankHealth[$name] ?? 0); ?><option value="<?= e($name) ?>" <?= ($paper['subject'] ?? '') === $name ? 'selected' : '' ?>><?= e($name) ?> · <?= $n ?> question<?= $n === 1 ? '' : 's' ?> ready</option><?php endforeach; ?>
+                        <?php foreach ($subjectNames as $name): $key = \ExamCore\Controllers\School\ExamController::subjectKey($name); $n = (int) ($bankHealth[$key] ?? 0); $w = (int) (($bankWaiting ?? [])[$key] ?? 0); ?><option value="<?= e($name) ?>" <?= ($paper['subject'] ?? '') === $name ? 'selected' : '' ?>><?= e($name) ?> · <?= $n ?> ready<?= $w > 0 ? ' · ' . $w . ' waiting for review' : '' ?></option><?php endforeach; ?>
                     </select></label>
 
                 <fieldset>

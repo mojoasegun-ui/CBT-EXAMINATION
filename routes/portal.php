@@ -78,6 +78,8 @@ return static function (Router $router, Container $container): void {
     $bankRoutes = static function (Router $router): void {
         $router->get('/bank', [BankController::class, 'index']);
         $router->get('/bank/create', [BankController::class, 'create']);
+        $router->get('/bank/quick', [BankController::class, 'quickForm']);
+        $router->post('/bank/quick', [BankController::class, 'quickStore']);
         $router->post('/bank', [BankController::class, 'store']);
         $router->get('/bank/import', [BankController::class, 'importForm']);
         $router->post('/bank/import', [BankController::class, 'import']);

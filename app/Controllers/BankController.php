@@ -80,6 +80,84 @@ final class BankController extends PortalController
         return $this->redirectTo($next, trim(['draft' => 'Saved as a draft.', 'review' => 'Saved and sent for review.', 'published' => 'Saved and published.'][$status] . ' ' . $this->toPractice($schoolId, $id)));
     }
 
+    /** Most questions one quick form can hold. */
+    public const QUICK_MAX = 20;
+
+    /** Add up to 20 questions at once: subject and details set once, then question, options A–D and a tap on the right letter. */
+    public function quickForm(Request $request): Response
+    {
+        [$schoolId, $area] = $this->scope($request);
+        return $this->page($request, 'bank/quick', $this->base($area, 'Add many questions') + $this->formData($schoolId) + ['max' => self::QUICK_MAX]);
+    }
+
+    /**
+     * Same checks as one question (validate, duplicates, review rule), plus duplicates inside the batch. Empty cards are skipped.
+     * All or nothing: if any card has a problem nothing is saved and every card comes back with its text, so nothing is lost.
+     */
+    public function quickStore(Request $request): Response
+    {
+        [$schoolId, $area] = $this->scope($request);
+        $in = $this->input($request);
+        $back = '/' . $area . '/bank/quick';
+        $shared = array_intersect_key($in, array_flip(['subject', 'topic', 'level', 'difficulty']));
+        $rows = is_array($in['q'] ?? null) ? array_slice($in['q'], 0, self::QUICK_MAX, true) : [];
+        $errors = [];
+        $valid = [];
+        $seen = [];
+        foreach ($rows as $i => $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $row = array_map(static fn ($v) => is_string($v) ? trim($v) : '', array_intersect_key($row, array_flip(['body', 'a', 'b', 'c', 'd', 'answer'])));
+            if (implode('', $row) === '' || implode('', array_diff_key($row, ['answer' => 1])) === '') {
+                continue; // an untouched card
+            }
+            $n = (int) $i + 1;
+            $check = $this->service->validate($schoolId, $shared + [
+                'body' => $row['body'] ?? '', 'option_a' => $row['a'] ?? '', 'option_b' => $row['b'] ?? '', 'option_c' => $row['c'] ?? '', 'option_d' => $row['d'] ?? '',
+                'correct_option' => $row['answer'] ?? '',
+            ], $this->allowedSubjects($schoolId));
+            if (isset($check['errors']['subject'])) {
+                return $this->backWithErrors($back, ['subject' => $check['errors']['subject']], $in, 'Choose the subject at the top first.');
+            }
+            $problem = $check['errors'] !== [] ? (string) reset($check['errors']) : null;
+            if ($problem === null && isset($seen[$check['data']['fingerprint']])) {
+                $problem = 'This is the same as question ' . $seen[$check['data']['fingerprint']] . ' above.';
+            }
+            if ($problem === null && ($dup = $this->bank->duplicateOf($schoolId, $check['data']['fingerprint'])) !== null) {
+                $problem = 'Already in the question bank (#' . $dup['id'] . ').';
+            }
+            if ($problem !== null) {
+                $errors['q' . $i] = 'Question ' . $n . ': ' . $problem;
+                continue;
+            }
+            $seen[$check['data']['fingerprint']] = $n;
+            $valid[] = $check['data'];
+        }
+        if ($errors !== []) {
+            return $this->backWithErrors($back, $errors, $in, 'Nothing was saved: ' . count($errors) . ' question' . (count($errors) === 1 ? ' needs' : 's need') . ' fixing (marked in red).');
+        }
+        if ($valid === []) {
+            return $this->backWithErrors($back, [], $in, 'Type at least one question, its options and tap the correct letter.');
+        }
+        $status = $request->input('intent') === 'draft' ? 'draft' : ($this->canPublish($schoolId) ? 'published' : 'review');
+        $this->service(\ExamCore\Core\Database::class)->transaction(function () use ($valid, $schoolId, $status): void {
+            foreach ($valid as $data) {
+                $this->service->create($schoolId, (int) $this->guard->id(), $data, $status);
+            }
+        });
+        if ($status === 'review') {
+            $this->askForReview($schoolId, count($valid));
+        }
+        $n = count($valid);
+        $word = $n . ' ' . $valid[0]['subject'] . ' question' . ($n === 1 ? '' : 's');
+        return $this->redirectTo('/' . $area . '/bank?subject=' . rawurlencode($valid[0]['subject']), [
+            'published' => $word . ' saved and published. They can be used in exams straight away.',
+            'review' => $word . ' saved and sent for review.',
+            'draft' => $word . ' saved as drafts.',
+        ][$status]);
+    }
+
     public function edit(Request $request, array $parameters): Response
     {
         [$schoolId, $area] = $this->scope($request);
