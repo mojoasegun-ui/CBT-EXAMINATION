@@ -14,7 +14,7 @@ $eye = '<button type="button" class="si-eye" data-toggle-password="%s" aria-labe
     <form method="post" action="<?= e(url('/student/login')) ?>" class="si-form" data-submit-once novalidate>
         <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
         <label class="si-field"><span class="si-ico"><?= icon('school', 'h-5 w-5') ?></span>
-            <input name="school" required autocomplete="organization" autocapitalize="none" spellcheck="false" value="<?= e((string) ($schoolCode ?? ($old['school'] ?? ''))) ?>" placeholder="School code (e.g. kings-college)" aria-label="School code"></label>
+            <input name="school" autocomplete="organization" autocapitalize="none" spellcheck="false" value="<?= e((string) ($schoolCode ?? ($old['school'] ?? ''))) ?>" placeholder="School code (optional)" aria-label="School code, optional"></label>
         <label class="si-field<?= $studentError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('user', 'h-5 w-5') ?></span>
             <input name="admission_no" required autocomplete="username" autocapitalize="characters" spellcheck="false" value="<?= e($mode === 'student' ? (string) ($old['admission_no'] ?? '') : '') ?>" placeholder="Admission number" aria-label="Admission number" <?= $studentError ? 'aria-invalid="true"' : '' ?>></label>
         <div class="si-field<?= $studentError ? ' is-error' : '' ?>"><span class="si-ico"><?= icon('lock', 'h-5 w-5') ?></span>

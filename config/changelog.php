@@ -11,6 +11,17 @@ declare(strict_types=1);
 return [
     [
         'date' => '2026-12-01',
+        'title' => 'Exam: Finish and submit on the last question; student sign-in without school code',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Exam room: on the last question the Next button becomes "Finish & submit" and opens the submit screen (it used to go grey with no way forward). The Submit button in the top bar can no longer be pushed off a small phone screen: the extra text-size button was removed from the exam header (the exam keeps its own A- and A+).',
+            'Student sign-in: the school code is optional. Admission number + password is enough. If two schools use the same admission number and the password fits both, the student is asked to type the school code too. Wrong password or unknown number show the same message, so nobody can discover which numbers exist.',
+        ],
+        'files' => ['public/assets/js/exam-room.js', 'resources/views/student/exams/room.php', 'app/Services/Auth/AuthService.php', 'app/Models/User.php', 'app/Controllers/Student/PortalController.php', 'resources/views/partials/signin-forms.php', 'tests/Integration/StudentLoginTest.php'],
+    ],
+    [
+        'date' => '2026-12-01',
         'title' => 'Result emails, report-entry tabs fixed, safer exam default, uploads protection',
         'commits' => ['9927d6a'],
         'migration' => null,

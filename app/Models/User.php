@@ -126,6 +126,21 @@ final class User extends Model
         return $row === false ? null : $row;
     }
 
+    /**
+     * Student accounts with this admission number in any school (the school code is optional at sign-in). Normally one;
+     * a few at most when two schools happen to use the same number.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function findStudentLoginsByAdmission(string $username): array
+    {
+        $statement = $this->connection()->prepare('SELECT ' . self::COLUMNS . ', sp.status AS profile_status FROM ' . $this->table('users') . ' u
+            INNER JOIN ' . $this->table('student_profiles') . ' sp ON sp.user_id = u.id
+            WHERE u.role = ? AND u.username = ? LIMIT 5');
+        $statement->execute([self::ROLE_STUDENT, strtoupper(trim($username))]);
+        return $statement->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function recordFailedLogin(int $id, int $lockAfter, int $lockSeconds): void
     {
         $this->connection()->prepare('UPDATE ' . $this->table('users') . '

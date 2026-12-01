@@ -66,7 +66,8 @@ final class PortalController extends BasePortal
             'ok' => $this->redirectTo('/student'),
             'locked' => $this->backWithErrors($back, ['admission_no' => ' '], ['admission_no' => $admission], sprintf('Too many wrong attempts. Wait %d minute(s) or ask your teacher to reset your password.', $result['minutes'] ?? 15)),
             'school_inactive' => $this->backWithErrors($back, [], ['admission_no' => $admission], 'Your school’s portal is not active right now. Please speak to your school.'),
-            default => $this->backWithErrors($back, ['admission_no' => ' ', 'password' => ' '], ['admission_no' => $admission], 'The school code, admission number or password is not correct.'),
+            'need_school' => $this->backWithErrors($back, ['school' => ' '], ['admission_no' => $admission], 'More than one school uses this admission number. Please type your school code too.'),
+            default => $this->backWithErrors($back, ['admission_no' => ' ', 'password' => ' '], ['admission_no' => $admission], 'The admission number or password is not correct. If you were given a school code, type it too.'),
         };
     }
 

@@ -106,7 +106,15 @@
         $("[data-flag] span").textContent = state.f ? "Flagged" : "Flag for review";
         $("[data-prev]").disabled = current === 1 || !canVisit(current - 1);
         $("[data-prev]").classList.toggle("invisible", !D.settings.allowBack);
-        $("[data-next]").disabled = current === Q.length;
+        // On the last question "Next" becomes a clear "Finish & submit" button that opens the submit screen.
+        const nextBtn = $("[data-next]");
+        const isLast = current === Q.length;
+        nextBtn.disabled = false;
+        nextBtn.classList.toggle("is-finish", isLast);
+        const nextLabel = nextBtn.querySelector("span");
+        nextLabel.textContent = isLast ? "Finish & submit" : "Next";
+        nextLabel.classList.toggle("hidden", !isLast);
+        nextLabel.classList.toggle("sm:inline", !isLast);
         $$("[data-tabs] button").forEach((t) => t.setAttribute("aria-current", String(Number(t.dataset.paper) === q.paper)));
         renderPalette();
         $("[data-question]").scrollIntoView({ block: "nearest" });
@@ -184,7 +192,10 @@
         persist();
         render();
     };
-    $("[data-next]").addEventListener("click", () => go(current + 1));
+    $("[data-next]").addEventListener("click", () => {
+        if (current === Q.length) { buildReview(); dialogs.review?.showModal(); return; }
+        go(current + 1);
+    });
     $("[data-prev]").addEventListener("click", () => go(current - 1));
     $("[data-clear]").addEventListener("click", () => change(current, { ...answers.get(current), a: null }));
     $("[data-flag]").addEventListener("click", () => change(current, { ...answers.get(current), f: !answers.get(current).f }));

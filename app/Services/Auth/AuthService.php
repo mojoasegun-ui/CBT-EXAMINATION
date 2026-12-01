@@ -55,12 +55,34 @@ final class AuthService
     }
 
     /**
-     * Student portal sign-in: school code + admission number + password.
+     * Student portal sign-in: admission number + password. The school code is optional: without it the account is found by
+     * admission number alone. If the password fits students of more than one school, 'need_school' asks for the school code.
      *
-     * @return array{status: 'ok'|'invalid'|'locked'|'school_inactive', minutes?: int, school?: array<string, mixed>}
+     * @return array{status: 'ok'|'invalid'|'locked'|'school_inactive'|'need_school', minutes?: int, school?: array<string, mixed>}
      */
     public function attemptStudent(string $schoolSlug, string $admissionNo, string $password, string $ip): array
     {
+        if (trim($schoolSlug) === '') {
+            $accounts = $this->users->findStudentLoginsByAdmission($admissionNo);
+            $active = [];
+            $inactive = null;
+            foreach ($accounts as $account) {
+                $school = $this->schools->find((int) $account['school_id']);
+                if ($school !== null && in_array($school['status'], ['suspended', 'archived'], true)) {
+                    $inactive = $school;
+                    continue;
+                }
+                $active[] = $account;
+            }
+            if ($active === [] && $inactive !== null) {
+                return ['status' => 'school_inactive', 'school' => $inactive];
+            }
+            [$result, $matches] = $this->complete($active, $password, $ip, 'student portal');
+            if ($result['status'] === 'choose') {
+                return ['status' => 'need_school'];
+            }
+            return $result + ['school' => $matches[0] ?? null];
+        }
         $school = $this->schools->findBySlug(strtolower(trim($schoolSlug)));
         if ($school === null) {
             password_verify($password, self::$dummyHash ??= PasswordPolicy::hash(bin2hex(random_bytes(8))));

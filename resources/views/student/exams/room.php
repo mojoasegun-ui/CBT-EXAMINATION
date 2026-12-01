@@ -27,9 +27,8 @@ $mark = $student['name'] . ' · ' . $student['admission_no'];
             <div class="flex items-center gap-2">
                 <span class="xr-net" data-net title="Connection"><span class="xr-net-dot"></span><span data-net-text class="hidden md:inline">Saved</span></span>
                 <?php if (!empty($payload['settings']['calculator'])): ?><button type="button" class="btn btn-secondary btn-icon" data-open="calc" aria-label="Calculator"><?= icon('sliders') ?></button><?php endif; ?>
-                <?php require __DIR__ . '/../../partials/text-size.php'; ?>
                 <button type="button" class="btn btn-secondary btn-icon hidden sm:inline-flex" data-fullscreen aria-label="Full screen"><?= icon('external') ?></button>
-                <button type="button" class="btn btn-primary" data-open="review"><?= icon('check') ?>Submit</button>
+                <button type="button" class="btn btn-primary shrink-0" data-open="review"><?= icon('check') ?>Submit</button>
             </div>
         </div>
         <div class="xr-progress"><span data-progress></span></div>
