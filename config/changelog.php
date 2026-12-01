@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'Front page: big centre picture, real app screenshots; results chart labels',
-        'commits' => ['(this release)'],
+        'commits' => ['e315061'],
         'migration' => null,
         'changes' => [
             'Desktop centre picture: large, sharp corners, fills the centre from the top of the hero to the bottom of the sign-in card. It no longer starts invisible (it was blank on some laptop screens when the fade-in stalled).',
