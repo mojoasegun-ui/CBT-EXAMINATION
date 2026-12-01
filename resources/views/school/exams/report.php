@@ -8,7 +8,7 @@ $faceUi = ['none' => ['badge-gray', 'Not checked'], 'verified' => ['badge-green'
 $labels = ProctorService::FLAGS + [
     'focus_lost' => 'Left the exam screen', 'fullscreen_exit' => 'Left full screen', 'copy_attempt' => 'Tried to copy', 'print_attempt' => 'Tried to print',
     'resumed' => 'Opened the exam', 'offline' => 'Went offline', 'devtools' => 'Opened developer tools', 'face_check' => 'Face check', 'snapshot' => 'Camera snapshot',
-    'pin_approved' => 'Admitted with invigilator PIN', 'auto_submitted' => 'Auto-submitted', 'no_photo' => 'No school photo to compare',
+    'pin_approved' => 'Admitted with invigilator PIN', 'auto_submitted' => 'Auto-submitted', 'no_photo' => 'No school photo to compare', 'alert_sent' => 'Cheating alert sent to the school',
 ];
 $bad = array_merge(array_keys(ProctorService::FLAGS), ['focus_lost', 'fullscreen_exit', 'copy_attempt', 'print_attempt', 'devtools', 'auto_submitted']);
 $img = static fn (array $snap): string => e(url('/school/exams/' . $exam['id'] . '/sittings/' . $sitting['id'] . '/snapshots/' . $snap['id']));

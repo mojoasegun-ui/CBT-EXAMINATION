@@ -32,6 +32,7 @@ final class ExamRoomController extends BasePortal
         private readonly ExamSitting $sittings,
         private readonly SittingService $service,
         private readonly ProctorService $proctor,
+        private readonly \ExamCore\Services\CheatAlertService $alerts,
     ) {
         parent::__construct($container, $view, $guard, $session, $csrf);
     }
@@ -195,6 +196,9 @@ final class ExamRoomController extends BasePortal
             $this->service->submit((int) $sitting['id'], true);
             $result['status'] = 'auto_submitted';
         }
+        if ($result['warnings'] >= \ExamCore\Services\CheatAlertService::threshold($exam)) {
+            $this->alerts->check($exam, (int) $sitting['id']);
+        }
         return Response::json($result);
     }
 
@@ -221,6 +225,9 @@ final class ExamRoomController extends BasePortal
         if ($max > 0 && $result['warnings'] >= $max) {
             $this->sittings->logEvents((int) $sitting['id'], [['type' => 'auto_submitted', 'detail' => 'Warning limit reached']]);
             $status = (string) $this->service->submit((int) $sitting['id'], true)['status'];
+        }
+        if ($result['warnings'] >= \ExamCore\Services\CheatAlertService::threshold($exam)) {
+            $this->alerts->check($exam, (int) $sitting['id']);
         }
         return Response::json(['status' => $status, 'stored' => true, 'warnings' => $result['warnings']]);
     }
