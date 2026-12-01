@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'Developer guide and updates log in the Owner Console',
-        'commits' => ['(this release)'],
+        'commits' => ['7917938'],
         'migration' => null,
         'changes' => [
             'Owner Console → Developer guide: how a page is made, where files live, migrations, the safe release routine, finding errors, editing safely.',
