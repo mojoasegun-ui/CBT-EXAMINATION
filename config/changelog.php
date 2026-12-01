@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'Exam: Finish and submit on the last question; student sign-in without school code',
-        'commits' => ['(this release)'],
+        'commits' => ['78d895e'],
         'migration' => null,
         'changes' => [
             'Exam room: on the last question the Next button becomes "Finish & submit" and opens the submit screen (it used to go grey with no way forward). The Submit button in the top bar can no longer be pushed off a small phone screen: the extra text-size button was removed from the exam header (the exam keeps its own A- and A+).',
