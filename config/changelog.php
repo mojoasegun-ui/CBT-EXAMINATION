@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-01',
         'title' => 'Sidebar with quick actions and folders; text size for easy reading',
-        'commits' => ['(this release)'],
+        'commits' => ['c976ae5'],
         'migration' => null,
         'changes' => [
             'Sidebar: orange "Quick actions" menu with the jobs each role does most (set an exam, add a student, add many questions, confirm payments…), "Find a page" search, and groups that open and close like folders (remembered on the device; the group of the open page is always open).',
