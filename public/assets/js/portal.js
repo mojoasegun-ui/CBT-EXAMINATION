@@ -659,3 +659,76 @@
         }
     } catch (e) { /* storage blocked */ }
 })();
+
+/* Text size (Normal, Large, Larger, Largest) for people who find small words hard to read. Saved on this device. */
+(() => {
+    const root = document.documentElement;
+    const read = () => { try { return localStorage.getItem("aremu-text") || "0"; } catch (e) { return "0"; } };
+    const mark = (v) => document.querySelectorAll("[data-text-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.textSet === v)));
+    mark(read());
+    document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-text-set]");
+        if (!b) return;
+        const v = b.dataset.textSet;
+        if (v === "0") delete root.dataset.text; else root.dataset.text = v;
+        try { v === "0" ? localStorage.removeItem("aremu-text") : localStorage.setItem("aremu-text", v); } catch (err) {}
+        mark(v);
+    });
+})();
+
+/* Dropdowns built on <details> (text size, quick actions): close when tapping elsewhere or pressing Escape. */
+(() => {
+    const menus = () => document.querySelectorAll("details[data-text-size][open], details[data-sb-quick][open]");
+    document.addEventListener("click", (e) => menus().forEach((d) => { if (!d.contains(e.target)) d.open = false; }));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") menus().forEach((d) => { d.open = false; d.querySelector("summary")?.focus(); }); });
+})();
+
+/* Sidebar: groups open and close like folders (remembered on this device); "Find a page" filters the menu. */
+(() => {
+    const nav = document.querySelector("[data-sb-nav]");
+    if (!nav) return;
+    const KEY = "aremu-menu-open";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
+    const groups = Array.from(nav.querySelectorAll("[data-sb-group]"));
+    groups.forEach((g) => {
+        const name = g.dataset.sbGroup;
+        const hasActive = !!g.querySelector('[aria-current="page"]');
+        if (!hasActive && typeof saved[name] === "boolean") g.open = saved[name];
+        g.addEventListener("toggle", () => {
+            if (finding) return;
+            saved[name] = g.open;
+            try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) {}
+        });
+    });
+    const input = document.querySelector("[data-sb-find]");
+    const none = nav.querySelector("[data-sb-none]");
+    let finding = false;
+    let before = null;
+    input?.addEventListener("input", () => {
+        const q = input.value.trim().toLowerCase();
+        finding = true;
+        if (q && before === null) before = groups.map((g) => g.open);
+        let shown = 0;
+        groups.forEach((g, i) => {
+            let hits = 0;
+            g.querySelectorAll("li").forEach((li) => {
+                const match = !q || li.textContent.toLowerCase().includes(q) || g.dataset.sbGroup.toLowerCase().includes(q);
+                li.hidden = !match;
+                hits += match ? 1 : 0;
+            });
+            g.hidden = q !== "" && hits === 0;
+            if (q) g.open = hits > 0;
+            else if (before) g.open = before[i];
+            shown += hits;
+        });
+        if (!q) before = null;
+        if (none) none.hidden = shown > 0;
+        setTimeout(() => { finding = false; }, 0);
+    });
+    input?.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        const first = nav.querySelector("li:not([hidden]) a[href]");
+        if (first) { e.preventDefault(); location.href = first.href; }
+    });
+})();

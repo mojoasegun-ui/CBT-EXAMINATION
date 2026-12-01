@@ -26,6 +26,11 @@ $brandColor ??= null;
         try {
             document.documentElement.dataset.theme = localStorage.getItem('examcore-theme') === 'dark' ? 'dark' : 'light';
         } catch (e) { document.documentElement.dataset.theme = 'light'; }
+        // Text size chosen on this device (Normal, Large, Larger, Largest), applied before the page paints.
+        try {
+            var size = localStorage.getItem('aremu-text');
+            if (size === '1' || size === '2' || size === '3') document.documentElement.dataset.text = size;
+        } catch (e) {}
     })();
 </script>
 <script defer src="<?= e(asset('js/portal.js')) ?>"></script>

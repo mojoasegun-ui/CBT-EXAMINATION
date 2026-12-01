@@ -40,6 +40,22 @@ $isActive = static function (string $href) use ($currentPath): bool {
 };
 $roleLabels = ['owner' => 'Platform owner', 'school_admin' => 'School administrator', 'teacher' => 'Teacher', 'reviewer' => 'Reviewer', 'student' => 'Student'];
 $homePath = $isConsole ? '/console' : ($isStudentArea ? '/student' : '/school');
+// Quick actions: the things each role does most, one tap from anywhere.
+$quick = match (true) {
+    $isConsole => [['/console/payments', 'chart', 'Confirm payments'], ['/console/schools/create', 'plus', 'Add a school'], ['/console/schools', 'school', 'All schools'], ['/console/bank/create', 'library', 'Add a question'], ['/console/system', 'server', 'System & updates']],
+    $isStudentArea => [['/student', 'calendar', 'My exams'], ['/student/results', 'chart', 'My results'], ['/practice', 'sparkles', 'Practise now']],
+    ($user['role'] ?? '') === 'school_admin' => [['/school/exams/create', 'calendar', 'Set an exam'], ['/school/students/create', 'plus', 'Add a student'], ['/school/students/import', 'upload', 'Import students'], ['/school/bank/quick', 'library', 'Add many questions'], ['/school/results', 'chart', 'Results & report cards'], ['/school/billing', 'layers', 'Plan & billing']],
+    default => [['/school/exams/create', 'calendar', 'Set an exam'], ['/school/bank/quick', 'library', 'Add many questions'], ['/school/bank/create', 'plus', 'Add a question'], ['/school/scores', 'list-checks', 'Score sheet']],
+};
+$activeGroup = null;
+foreach ($nav as $section => $items) {
+    foreach ($items as $item) {
+        if ($activeGroup === null && $isActive($item[0])) {
+            $activeGroup = $section;
+        }
+    }
+}
+$firstGroup = array_key_first($nav);
 $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
 ?>
 <!doctype html>
@@ -80,9 +96,21 @@ $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
             <button type="button" class="btn btn-ghost btn-icon lg:hidden" data-sidebar-close aria-label="Close menu"><?= icon('x') ?></button>
         </div>
 
-        <nav class="scrollbar-thin flex-1 overflow-y-auto px-4 pb-4">
-            <?php foreach ($nav as $section => $items): ?>
-                <p class="nav-section"><?= e($section) ?></p>
+        <div class="sb-tools">
+            <details class="sb-quick" data-sb-quick>
+                <summary><span class="sb-quick-ic"><?= icon('sparkles', 'h-4 w-4') ?></span><span class="flex-1">Quick actions</span><?= icon('chevron-down', 'sb-chev h-4 w-4') ?></summary>
+                <div class="sb-quick-menu">
+                    <?php foreach ($quick as [$qHref, $qIcon, $qLabel]): ?>
+                        <a href="<?= e(url($qHref)) ?>"><?= icon($qIcon, 'h-4 w-4') ?><span><?= e($qLabel) ?></span></a>
+                    <?php endforeach; ?>
+                </div>
+            </details>
+            <label class="sb-find"><?= icon('search', 'h-4 w-4') ?><input type="search" placeholder="Find a page…" aria-label="Find a page in the menu" autocomplete="off" data-sb-find></label>
+        </div>
+        <nav class="scrollbar-thin flex-1 overflow-y-auto px-4 pb-4" data-sb-nav>
+            <?php foreach ($nav as $section => $items): $open = $section === $activeGroup || ($activeGroup === null && $section === $firstGroup); ?>
+                <details class="sb-group" data-sb-group="<?= e($section) ?>" <?= $open ? 'open' : '' ?>>
+                <summary class="nav-section sb-head"><span class="flex-1"><?= e($section) ?></span><span class="sb-count"><?= count($items) ?></span><?= icon('chevron-down', 'sb-chev h-3.5 w-3.5') ?></summary>
                 <ul class="space-y-1">
                     <?php foreach ($items as $item): [$href, $iconName, $label] = $item; $soon = $item[3] ?? false; ?>
                         <li>
@@ -96,7 +124,9 @@ $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
                         </li>
                     <?php endforeach; ?>
                 </ul>
+                </details>
             <?php endforeach; ?>
+            <p class="sb-none" hidden data-sb-none>No page matches.</p>
         </nav>
 
         <div class="m-4 rounded-3xl border border-line bg-soft p-3">
@@ -133,6 +163,7 @@ $schoolName = ($school['short_name'] ?? null) ?: ($school['name'] ?? $appName);
             <span class="relative inline-flex"><a href="<?= e(url($homePath . '/announcements')) ?>" class="btn btn-secondary btn-icon" aria-label="Announcements<?= ($unread ?? 0) > 0 ? ', ' . (int) $unread . ' unread' : '' ?>" title="Announcements"><?= icon('bell', 'h-[18px] w-[18px]') ?></a><?php if (($unread ?? 0) > 0): ?><span class="pointer-events-none absolute -right-1.5 -top-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white" aria-hidden="true"><?= $unread > 99 ? '99+' : (int) $unread ?></span><?php endif; ?></span>
             <button type="button" class="btn btn-secondary btn-icon hidden" data-install-app aria-label="Install the app" title="Install the app"><?= icon('download', 'h-[18px] w-[18px]') ?></button>
             <span class="pd-me"><span class="av"><?= e(initials((string) $user['name'])) ?></span><span><b><?= e(explode(' ', trim((string) $user['name']))[0]) ?></b><small><?= e($roleLabels[$user['role']] ?? $user['role']) ?></small></span></span>
+            <?php require __DIR__ . '/../partials/text-size.php'; ?>
             <button type="button" class="btn btn-secondary btn-icon" data-theme-toggle aria-label="Toggle dark mode" title="Toggle dark mode"><?= icon('moon', 'h-[18px] w-[18px] dark:hidden') ?><?= icon('sun', 'hidden h-[18px] w-[18px] dark:block') ?></button>
         </div>
     </header>

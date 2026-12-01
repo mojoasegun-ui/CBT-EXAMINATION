@@ -11,6 +11,17 @@ declare(strict_types=1);
 return [
     [
         'date' => '2026-12-01',
+        'title' => 'Sidebar with quick actions and folders; text size for easy reading',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'Sidebar: orange "Quick actions" menu with the jobs each role does most (set an exam, add a student, add many questions, confirm payments…), "Find a page" search, and groups that open and close like folders (remembered on the device; the group of the open page is always open).',
+            'Text size button (Aa) in the top bar and in the exam room: Normal, Large, Larger, Largest. The page content and menu grow; saved on the device, so nobody needs glasses to read.',
+        ],
+        'files' => ['resources/views/layouts/portal.php', 'resources/views/partials/text-size.php', 'resources/views/partials/portal/head.php', 'resources/views/student/exams/room.php', 'public/assets/js/portal.js', 'resources/css/portal.css'],
+    ],
+    [
+        'date' => '2026-12-01',
         'title' => 'Developer guide and updates log in the Owner Console',
         'commits' => ['7917938'],
         'migration' => null,
