@@ -105,6 +105,12 @@ return static function (Router $router, Container $container): void {
         $router->post('/schools/{id}/reset-admin-password', [SchoolController::class, 'resetAdminPassword']);
         $router->post('/schools/{id}/impersonate', [SchoolController::class, 'impersonate']);
         $router->get('/plans', [PlanController::class, 'index']);
+        $router->get('/payments', [\ExamCore\Controllers\Console\PaymentController::class, 'index']);
+        $router->get('/payments/settings', [\ExamCore\Controllers\Console\PaymentController::class, 'settings']);
+        $router->post('/payments/settings', [\ExamCore\Controllers\Console\PaymentController::class, 'saveSettings']);
+        $router->post('/payments/{id}/approve', [\ExamCore\Controllers\Console\PaymentController::class, 'approve']);
+        $router->post('/payments/{id}/reject', [\ExamCore\Controllers\Console\PaymentController::class, 'reject']);
+        $router->get('/payments/{id}/proof', [\ExamCore\Controllers\Console\PaymentController::class, 'proof']);
         $router->post('/plans/{id}', [PlanController::class, 'update']);
         $router->get('/announcements', [AnnouncementController::class, 'index']);
         $router->post('/announcements', [AnnouncementController::class, 'store']);
@@ -271,6 +277,11 @@ return static function (Router $router, Container $container): void {
             $router->get('/settings', [SettingsController::class, 'edit']);
             $router->post('/settings', [SettingsController::class, 'update']);
             $router->post('/settings/logo', [SettingsController::class, 'logo']);
+            // Plan & billing (stays reachable while the school is paused for payment; see Authenticate).
+            $router->get('/billing', [\ExamCore\Controllers\School\BillingController::class, 'index']);
+            $router->post('/billing/pay', [\ExamCore\Controllers\School\BillingController::class, 'pay']);
+            $router->get('/billing/payments/{id}', [\ExamCore\Controllers\School\BillingController::class, 'receipt']);
+            $router->get('/billing/payments/{id}/proof', [\ExamCore\Controllers\School\BillingController::class, 'proof']);
             $router->get('/settings/rules', [SettingsController::class, 'rules']);
             $router->post('/settings/rules', [SettingsController::class, 'saveRules']);
             $router->get('/activity', [SettingsController::class, 'activity']);

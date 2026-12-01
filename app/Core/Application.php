@@ -190,6 +190,7 @@ final class Application
             $s->get(User::class), $s->get(Session::class), $s->get(Crypto::class), $appName, (string) ($config['security']['app_key'] ?? ''),
         ));
         $container->set(ImageUpload::class, static fn (): ImageUpload => new ImageUpload($root . '/public'));
+        $container->set(\ExamCore\Services\ReceiptStore::class, static fn (): \ExamCore\Services\ReceiptStore => new \ExamCore\Services\ReceiptStore($root . '/storage/payments'));
         $container->set(\ExamCore\Services\ProctorService::class, static fn (Container $s): \ExamCore\Services\ProctorService => new \ExamCore\Services\ProctorService(
             $s->get(Database::class), $s->get(\ExamCore\Models\ExamSitting::class), $root . '/storage/proctoring',
         ));
@@ -250,8 +251,11 @@ final class Application
             => 'deleted ' . $services->get(\ExamCore\Services\ProctorService::class)->purge(120) . ' old snapshot(s)');
         $scheduler->every(3600, 'imports:purge-credentials', static fn (): string
             => 'cleared ' . $services->get(ImportBatch::class)->purgeOld(24) . ' old import(s)');
-        $scheduler->every(3600, 'schools:expire-trials', static fn (): string
-            => 'suspended ' . $services->get(SchoolService::class)->suspendExpiredTrials() . ' expired trial(s)');
+        // Plans: reminders 7/3/1 days before the end, a 7-day grace period, then a pause until payment (never during an exam).
+        $scheduler->every(3600, 'billing:daily', static function () use ($services): string {
+            $done = $services->get(\ExamCore\Services\BillingService::class)->daily();
+            return 'reminded ' . $done['reminded'] . ', paused ' . $done['locked'] . ' school(s)';
+        });
         $scheduler->every(21600, 'cleanup:rate-limits', static function () use ($root): string {
             $removed = 0;
             foreach (glob($root . '/storage/cache/rate-*.json') ?: [] as $file) {

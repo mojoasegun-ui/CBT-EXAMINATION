@@ -32,3 +32,5 @@ desktop.ini
 
 # local security-test accounts
 tests/Security/accounts.local.php
+/storage/payments/*
+!/storage/payments/.gitignore

@@ -67,6 +67,21 @@ final class Authenticate implements MiddlewareInterface
         if ($user['school_id'] !== null && $this->schools !== null && $this->guard->impersonatorId() === null) {
             $school = $this->schools->find((int) $user['school_id']);
             if ($school === null || in_array($school['status'], ['suspended', 'archived'], true)) {
+                // Paused for non-payment: the school admin can still reach Billing (and their account) to pay; everyone else waits.
+                if ($school !== null && $school['status'] === 'suspended' && $this->schools->suspendReason((int) $school['id']) === 'payment') {
+                    $path = $request->path();
+                    $billing = $path === '/school/billing' || str_starts_with($path, '/school/billing/');
+                    if (($user['role'] ?? '') === 'school_admin') {
+                        if ($billing || in_array($path, $exempt, true)) {
+                            return $next($request);
+                        }
+                        return Response::redirect(Url::to('/school/billing'), 303);
+                    }
+                    if (!in_array($path, $exempt, true)) {
+                        throw new HttpException(403, 'Your school’s access is paused while its plan is renewed. Your school administrator can restore it in a few minutes; please check back soon.');
+                    }
+                    return $next($request);
+                }
                 if (!in_array($request->path(), $exempt, true)) {
                     throw new HttpException(403, $school !== null && $school['status'] === 'suspended'
                         ? 'This school’s account is suspended. Please contact the platform administrator to restore access.'

@@ -124,6 +124,19 @@ final class School extends Model
         return $statement->fetchAll();
     }
 
+    /** Why a school is suspended ('payment' = paused until it pays; null = by the owner). Null if billing is not installed yet. */
+    public function suspendReason(int $id): ?string
+    {
+        try {
+            $statement = $this->connection()->prepare('SELECT suspend_reason FROM ' . $this->table('schools') . ' WHERE id = ?');
+            $statement->execute([$id]);
+            $reason = $statement->fetchColumn();
+            return is_string($reason) ? $reason : null;
+        } catch (\PDOException) {
+            return null;
+        }
+    }
+
     /** Trials whose end date has passed and are still marked trial. @return list<int> */
     public function expiredTrialIds(string $today): array
     {

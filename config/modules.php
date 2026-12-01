@@ -101,7 +101,7 @@ return [
         ['key' => 'roles', 'label' => 'Roles & permissions', 'icon' => 'shield', 'path' => null,
             'blurb' => 'Decide exactly what each member of staff can see and do.',
             'features' => ['Roles such as bursar, form teacher, head of department and librarian', 'Per-module permissions', 'Changes recorded in the activity log']],
-        ['key' => 'billing', 'label' => 'Plan & billing', 'icon' => 'database', 'path' => null,
+        ['key' => 'billing', 'label' => 'Plan & billing', 'icon' => 'database', 'path' => '/school/billing',
             'blurb' => 'See your plan, trial days left and unlock more modules.',
             'features' => ['Your plan and trial countdown', 'Upgrade and pay online', 'Invoices and payment history']],
         ['key' => 'activity', 'label' => 'Activity log', 'icon' => 'list-checks', 'path' => '/school/activity'],
