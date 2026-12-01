@@ -150,8 +150,10 @@ final class ExamSitting extends Model
     }
 
     /** Every student in the exam's classes with their sitting (if any). @return list<array<string, mixed>> */
-    public function roster(int $schoolId, int $examId): array
+    public function roster(int $schoolId, int $examId, array $departments = []): array
     {
+        // Only the exam's departments (when it has some); anyone who already has a sitting always stays listed.
+        $dept = $departments === [] ? '' : ' AND (s.id IS NOT NULL OR COALESCE(sp.department_id, c.department_id) IN (' . implode(',', array_fill(0, count($departments), '?')) . '))';
         return $this->rows('SELECT u.id AS student_id, u.name, sp.admission_no, c.name AS class_name,
                 s.id AS sitting_id, s.status, s.started_at, s.deadline_at, s.submitted_at, s.last_seen_at, s.answered_count, s.question_count,
                 s.score, s.percent, s.warnings, s.extra_minutes, s.face_status, s.flags, s.seat_no, (s.device_hash IS NOT NULL) AS device_locked
@@ -160,7 +162,7 @@ final class ExamSitting extends Model
             JOIN ' . $this->table('users') . ' u ON u.id = sp.user_id
             JOIN ' . $this->table('school_classes') . ' c ON c.id = sp.class_id
             LEFT JOIN ' . $this->table('exam_sittings') . ' s ON s.exam_id = ec.exam_id AND s.student_id = u.id
-            WHERE ec.exam_id = ? ORDER BY c.level_order, c.name, u.name', [$schoolId, $examId]);
+            WHERE ec.exam_id = ?' . $dept . ' ORDER BY c.level_order, c.name, u.name', [$schoolId, $examId, ...$departments]);
     }
 
     /** @return list<array<string, mixed>> */

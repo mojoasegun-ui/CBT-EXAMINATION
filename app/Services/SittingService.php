@@ -33,14 +33,17 @@ final class SittingService
     ) {
     }
 
-    /** Exam a student may see (published, their class), or null. */
-    public function examFor(int $schoolId, int $examId, ?int $classId): ?array
+    /** Exam a student may see (published, their class, their department when the exam is for some departments only), or null. */
+    public function examFor(int $schoolId, int $examId, array $student): ?array
     {
+        $classId = isset($student['class_id']) ? (int) $student['class_id'] : null;
         $exam = $this->exams->find($schoolId, $examId);
         if ($exam === null || $exam['status'] !== 'published' || $classId === null || !in_array($classId, $exam['class_ids'], true)) {
             return null;
         }
-        return $exam;
+        $dept = isset($student['department_id']) ? (int) $student['department_id'] : null;
+        $classDept = isset($student['class_department_id']) ? (int) $student['class_department_id'] : null;
+        return SchoolExam::allowsDepartment($exam, $dept, $classDept) ? $exam : null;
     }
 
     /** upcoming | open | closed */

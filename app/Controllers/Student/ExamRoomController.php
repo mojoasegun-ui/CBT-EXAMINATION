@@ -258,7 +258,7 @@ final class ExamRoomController extends BasePortal
         if ($student['status'] !== 'active') {
             throw HttpException::forbidden('Your student account is not active. Please see the school office.');
         }
-        $exam = $this->service->examFor($this->tenant->id(), (int) ($parameters['id'] ?? 0), $student['class_id'] !== null ? (int) $student['class_id'] : null)
+        $exam = $this->service->examFor($this->tenant->id(), (int) ($parameters['id'] ?? 0), $student)
             ?? throw HttpException::notFound('That exam is not available to you.');
         if (\ExamCore\Models\SchoolExam::isPaper($exam)) {
             // Paper exams are written in class; online students may only view their result.

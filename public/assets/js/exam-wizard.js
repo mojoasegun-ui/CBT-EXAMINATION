@@ -300,3 +300,14 @@
     const start = Number(form.dataset.startStep) || 1;
     go(start, start > 1);
 })();
+
+/* "Which students?": "Everyone" and the department choices exclude each other. */
+(() => {
+    "use strict";
+    const box = document.querySelector("[data-ew-depts]");
+    if (!box) return;
+    const all = box.querySelector("[data-ew-dept-all]");
+    const depts = Array.from(box.querySelectorAll("[data-ew-dept]"));
+    all.addEventListener("change", () => { if (all.checked) depts.forEach((d) => { d.checked = false; }); else if (!depts.some((d) => d.checked)) all.checked = true; });
+    depts.forEach((d) => d.addEventListener("change", () => { all.checked = !depts.some((x) => x.checked); }));
+})();

@@ -94,7 +94,7 @@ final class PortalController extends BasePortal
             'subjects' => $student !== null && $student['class_id'] ? $this->subjects->forClass($this->tenant->id(), (int) $student['class_id']) : [],
             'current' => $this->calendar->current($this->tenant->id()),
             'sittings' => $student !== null ? $this->container->get(\ExamCore\Models\ExamSitting::class)->summariesForStudent($this->tenant->id(), (int) $student['id']) : [],
-            'exams' => $student !== null && $student['class_id'] ? $this->exams->forClass($this->tenant->id(), (int) $student['class_id']) : [],
+            'exams' => $student !== null && $student['class_id'] ? $this->exams->forClass($this->tenant->id(), (int) $student['class_id'], $student['department_id'] !== null ? (int) $student['department_id'] : null, $student['class_department_id'] !== null ? (int) $student['class_department_id'] : null) : [],
         ]);
     }
 }

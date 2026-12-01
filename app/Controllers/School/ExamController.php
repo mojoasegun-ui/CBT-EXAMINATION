@@ -99,6 +99,8 @@ final class ExamController extends SchoolController
         return $this->page($request, 'school/exams/show', $this->base($exam['title']) + [
             'exam' => $exam, 'checks' => $this->readiness($exam), 'state' => $this->state($exam),
             'classNames' => array_column(array_filter($this->classes->all($this->schoolId()), static fn ($c) => in_array((int) $c['id'], $exam['class_ids'], true)), 'student_count', 'name'),
+            'departmentNames' => array_values(array_column(array_filter($this->service(\ExamCore\Models\Department::class)->all($this->schoolId()),
+                static fn (array $d): bool => in_array((int) $d['id'], SchoolExam::departments($exam), true)), 'name')),
             'approval' => $this->rules()->requestOf((int) $exam['id']), 'needsApproval' => $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role()),
             'isAdmin' => $this->isAdmin(), 'assessmentColumns' => $this->assessmentColumns(),
         ]);
@@ -129,8 +131,11 @@ final class ExamController extends SchoolController
             }
             $pdo = $this->container->get(\ExamCore\Core\Database::class)->connection();
             $in = implode(',', array_fill(0, count($classIds), '?'));
-            $stmt = $pdo->prepare('SELECT user_id FROM ' . $this->container->get(\ExamCore\Core\Database::class)->tablePrefix() . 'student_profiles' . " WHERE school_id = ? AND status = 'active' AND class_id IN ({$in})");
-            $stmt->execute([$this->schoolId(), ...$classIds]);
+            $px = $this->container->get(\ExamCore\Core\Database::class)->tablePrefix();
+            [$deptSql, $deptParams] = SchoolExam::departmentSql($exam);
+            $stmt = $pdo->prepare("SELECT sp.user_id FROM {$px}student_profiles sp JOIN {$px}school_classes c ON c.id = sp.class_id
+                WHERE sp.school_id = ? AND sp.status = 'active' AND sp.class_id IN ({$in})" . $deptSql);
+            $stmt->execute([$this->schoolId(), ...$classIds, ...$deptParams]);
             $this->container->get(\ExamCore\Services\PushService::class)->notify(array_map('intval', $stmt->fetchAll(\PDO::FETCH_COLUMN)), $this->schoolId(), $type, $title, $body, $url);
         } catch (\Throwable) {
             // ignore
@@ -330,6 +335,9 @@ final class ExamController extends SchoolController
             'theory_max' => max(0, min(100, (int) ($in['theory_max'] ?? 0))),
             // Which column of the school's assessment scheme this test fills ("" = decided by its type).
             'component' => in_array((string) ($in['component'] ?? ''), array_column($this->assessmentColumns(), 'key'), true) ? (string) $in['component'] : '',
+            // Only some departments of the chosen classes (e.g. SS 3 Science); [] = everyone. Only this school's active departments.
+            'departments' => array_values(array_intersect(array_map('intval', is_array($in['departments'] ?? null) ? $in['departments'] : []),
+                array_map('intval', array_column($this->service(\ExamCore\Models\Department::class)->all($this->schoolId(), true), 'id')))),
         ];
         if ($settings['delivery'] === 'paper') {
             if (array_sum(array_column($papers, 'question_count')) > 100) {
@@ -387,7 +395,7 @@ final class ExamController extends SchoolController
         $checks[] = ['label' => 'Starts in the future', 'ok' => strtotime($exam['starts_at'] . ' UTC') > time(), 'detail' => 'Opens ' . local_date($exam['starts_at'])];
         $checks[] = ['label' => 'Classes assigned', 'ok' => $exam['class_ids'] !== [], 'detail' => count($exam['class_ids']) . ' class(es)'];
         if (($exam['settings']['proctoring'] ?? 'off') === 'match' && $exam['class_ids'] !== []) {
-            [$total, $missing] = $this->exams->photoGaps($this->schoolId(), $exam['class_ids']);
+            [$total, $missing] = $this->exams->photoGaps($this->schoolId(), $exam['class_ids'], $exam);
             // Advisory only: students without a photo are still checked for a face, just not matched.
             $checks[] = ['label' => 'Student photos for face matching', 'ok' => true, 'detail' => $missing === 0 ? "All {$total} students have photos" : "{$missing} of {$total} have no photo (face presence only)"];
         }
@@ -439,7 +447,8 @@ final class ExamController extends SchoolController
             'topicCounts' => $topics,
             'platformBank' => $this->service(\ExamCore\Core\TenantContext::class)->hasFeature('global_question_bank'),
             'needsApproval' => $this->rules()->examNeedsApproval($this->schoolId(), (string) $this->guard->role()),
-            'assessmentColumns' => $this->assessmentColumns()];
+            'assessmentColumns' => $this->assessmentColumns(),
+            'departmentOptions' => $this->service(\ExamCore\Models\Department::class)->all($this->schoolId(), true)];
     }
 
     /** The key subjects are compared by (matches how MySQL compares them when exams pick questions). */
@@ -600,7 +609,7 @@ final class ExamController extends SchoolController
                 'flags' => (int) $r['flags'], 'seat' => $r['seat_no'], 'face' => $r['face_status'], 'device_locked' => (bool) $r['device_locked'],
                 'trust' => $r['sitting_id'] !== null ? \ExamCore\Services\ProctorService::trust($r)['level'] : null,
             ];
-        }, $this->sittings->roster($this->schoolId(), $examId));
+        }, $this->sittings->roster($this->schoolId(), $examId, SchoolExam::departments((array) $this->exams->find($this->schoolId(), $examId))));
     }
 
     private function find(array $parameters): array

@@ -86,6 +86,7 @@ $act = static fn (string $action, string $label, string $class, string $confirm 
     <aside class="space-y-6">
         <section class="card card-body">
             <p class="eyebrow">Classes</p>
+            <?php if (!empty($departmentNames)): ?><p class="mt-2"><span class="badge badge-blue"><?= icon('users', 'h-3.5 w-3.5') ?>For <?= e(implode(', ', $departmentNames)) ?> students only</span></p><?php endif; ?>
             <ul class="mt-3 space-y-2 text-sm"><?php foreach ($classNames as $name => $count): ?><li class="flex justify-between"><span class="font-medium text-ink"><?= e($name) ?></span><span class="text-muted"><?= (int) $count ?> students</span></li><?php endforeach; ?></ul>
         </section>
         <section class="card card-body text-sm">

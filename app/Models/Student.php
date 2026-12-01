@@ -15,7 +15,7 @@ final class Student extends Model
     {
         return 'SELECT u.id, u.name, u.email, u.phone, u.status AS account_status, u.must_change_password, u.last_login_at, u.created_at,
                 sp.admission_no, sp.class_id, sp.department_id, sp.gender, sp.date_of_birth, sp.guardian_name, sp.guardian_phone, sp.guardian_email,
-                sp.address, sp.photo_path, sp.result_code, sp.status, sp.admitted_on, sp.school_id, c.name AS class_name, c.level_order, d.name AS department_name
+                sp.address, sp.photo_path, sp.result_code, sp.status, sp.admitted_on, sp.school_id, c.name AS class_name, c.level_order, c.department_id AS class_department_id, d.name AS department_name
             FROM ' . $this->table('student_profiles') . ' sp
             INNER JOIN ' . $this->table('users') . ' u ON u.id = sp.user_id
             LEFT JOIN ' . $this->table('school_classes') . ' c ON c.id = sp.class_id

@@ -101,6 +101,19 @@ $steps = [1 => 'What & who', 2 => 'Questions', 3 => 'When', 4 => 'Check & publis
             <?php endif; ?>
         </fieldset>
 
+        <?php if (!empty($departmentOptions)): $chosenDepts = array_map('intval', (array) ($old['departments'] ?? ($exam['settings']['departments'] ?? []))); ?>
+            <fieldset data-ew-depts>
+                <legend class="label">Which students? <span class="label-hint">· e.g. only the Science students of SS 3</span></legend>
+                <div class="ew-chips">
+                    <label class="ew-chip"><input type="checkbox" data-ew-dept-all <?= $chosenDepts === [] ? 'checked' : '' ?>><span>Everyone in the chosen classes</span></label>
+                    <?php foreach ($departmentOptions as $d): ?>
+                        <label class="ew-chip"><input type="checkbox" name="departments[]" value="<?= (int) $d['id'] ?>" data-ew-dept <?= in_array((int) $d['id'], $chosenDepts, true) ? 'checked' : '' ?>><span><?= e($d['name']) ?> only<?= isset($d['student_count']) ? ' · ' . (int) $d['student_count'] : '' ?></span></label>
+                    <?php endforeach; ?>
+                </div>
+                <p class="mt-1 text-xs text-muted">Pick a department to set a different paper for Science, Commercial or Art students on the same day. A student without a department follows their class’s department.</p>
+            </fieldset>
+        <?php endif; ?>
+
         <fieldset>
             <legend class="label">How will students write it?</legend>
             <div class="grid gap-3 sm:grid-cols-2">

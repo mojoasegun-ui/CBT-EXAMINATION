@@ -228,6 +228,9 @@ final class PaperController extends SchoolController
     /** Students in the exam's classes with their sitting (if any). @return list<array<string, mixed>> */
     private function roster(array $exam): array
     {
+        // Only the exam's departments (when it has some); anyone already scanned always stays listed.
+        $departments = \ExamCore\Models\SchoolExam::departments($exam);
+        $dept = $departments === [] ? '' : ' AND (s.id IS NOT NULL OR COALESCE(sp.department_id, c.department_id) IN (' . implode(',', array_fill(0, count($departments), '?')) . '))';
         $pdo = $this->service(\ExamCore\Core\Database::class)->connection();
         $px = $this->service(\ExamCore\Core\Database::class)->tablePrefix();
         $st = $pdo->prepare("SELECT u.id AS student_id, u.name, sp.admission_no, sp.class_id, c.name AS class_name,
@@ -237,8 +240,8 @@ final class PaperController extends SchoolController
             JOIN {$px}users u ON u.id = sp.user_id
             JOIN {$px}school_classes c ON c.id = sp.class_id
             LEFT JOIN {$px}exam_sittings s ON s.exam_id = ec.exam_id AND s.student_id = u.id
-            WHERE ec.exam_id = ? ORDER BY c.level_order, c.name, u.name");
-        $st->execute([$this->schoolId(), (int) $exam['id']]);
+            WHERE ec.exam_id = ?" . $dept . " ORDER BY c.level_order, c.name, u.name");
+        $st->execute([$this->schoolId(), (int) $exam['id'], ...$departments]);
         return $st->fetchAll(\PDO::FETCH_ASSOC);
     }
 

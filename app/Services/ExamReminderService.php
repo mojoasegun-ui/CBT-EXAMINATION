@@ -7,6 +7,7 @@ use DateTimeImmutable;
 use DateTimeZone;
 use ExamCore\Core\Database;
 use ExamCore\Models\Notification;
+use ExamCore\Models\SchoolExam;
 use PDO;
 
 /**
@@ -139,7 +140,9 @@ final class ExamReminderService
             return 0;
         }
         $in = implode(',', array_fill(0, count($classIds), '?'));
-        $students = 'SELECT sp.user_id FROM ' . $this->t('student_profiles') . " sp WHERE sp.school_id = ? AND sp.status = 'active' AND sp.class_id IN ({$in})";
+        [$deptSql, $deptParams] = SchoolExam::departmentSql($exam);
+        $students = 'SELECT sp.user_id FROM ' . $this->t('student_profiles') . ' sp JOIN ' . $this->t('school_classes') . " c ON c.id = sp.class_id
+            WHERE sp.school_id = ? AND sp.status = 'active' AND sp.class_id IN ({$in})" . $deptSql;
         if ($kind === 'teacher') {
             $done = $this->pdo()->prepare('SELECT 1 FROM ' . $this->t('exam_reminders') . ' WHERE exam_id = ? AND kind = ? LIMIT 1');
             $done->execute([$examId, 'teacher']);
@@ -147,13 +150,13 @@ final class ExamReminderService
                 return 0;
             }
             $size = $this->pdo()->prepare('SELECT COUNT(*) FROM (' . $students . ') x');
-            $size->execute([$schoolId, ...$classIds]);
+            $size->execute([$schoolId, ...$classIds, ...$deptParams]);
             $targets = $exam['created_by'] !== null ? [(int) $exam['created_by']] : [];
             $classSize = (int) $size->fetchColumn();
         } else {
             $st = $this->pdo()->prepare($students . ' AND sp.user_id NOT IN (SELECT r.user_id FROM ' . $this->t('exam_reminders') . ' r WHERE r.exam_id = ? AND r.kind = ?)
                 ORDER BY sp.user_id LIMIT ' . (int) $limit);
-            $st->execute([$schoolId, ...$classIds, $examId, $kind]);
+            $st->execute([$schoolId, ...$classIds, ...$deptParams, $examId, $kind]);
             $targets = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
             $classSize = 0;
         }

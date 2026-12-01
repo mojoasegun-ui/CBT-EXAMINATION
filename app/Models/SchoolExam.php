@@ -19,6 +19,43 @@ final class SchoolExam extends Model
     ];
     public const DELIVERY = ['cbt' => 'On computer or phone (CBT)', 'paper' => 'On paper (shading sheet, scanned by phone)'];
 
+    /**
+     * Departments an exam is for (e.g. only SS 3 Science), from its settings; [] = every student of its classes.
+     * A student's department is their own, or their class's when theirs is blank.
+     *
+     * @param array<string, mixed> $examOrSettings an exam (with 'settings') or its settings
+     * @return list<int>
+     */
+    public static function departments(array $examOrSettings): array
+    {
+        $settings = is_array($examOrSettings['settings'] ?? null) ? $examOrSettings['settings'] : $examOrSettings;
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) ($settings['departments'] ?? [])), static fn (int $id): bool => $id > 0)));
+        sort($ids);
+        return $ids;
+    }
+
+    /** Whether a student with these departments may write the exam. */
+    public static function allowsDepartment(array $exam, ?int $studentDepartment, ?int $classDepartment): bool
+    {
+        $wanted = self::departments($exam);
+        $mine = $studentDepartment ?? $classDepartment;
+        return $wanted === [] || ($mine !== null && in_array($mine, $wanted, true));
+    }
+
+    /**
+     * SQL condition (and its parameters) limiting student_profiles ($sp) joined with school_classes ($c) to the exam's departments.
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    public static function departmentSql(array $exam, string $sp = 'sp', string $c = 'c'): array
+    {
+        $wanted = self::departments($exam);
+        if ($wanted === []) {
+            return ['', []];
+        }
+        return [' AND COALESCE(' . $sp . '.department_id, ' . $c . '.department_id) IN (' . implode(',', array_fill(0, count($wanted), '?')) . ')', $wanted];
+    }
+
     public static function isPaper(array $exam): bool
     {
         return ($exam['settings']['delivery'] ?? 'cbt') === 'paper';
@@ -160,10 +197,12 @@ final class SchoolExam extends Model
     }
 
     /** @param list<int> $classIds @return array{0:int, 1:int} [active students, of whom without a photo] */
-    public function photoGaps(int $schoolId, array $classIds): array
+    public function photoGaps(int $schoolId, array $classIds, array $exam = []): array
     {
-        $row = $this->row('SELECT COUNT(*) AS total, SUM(photo_path IS NULL OR photo_path = \'\') AS missing FROM ' . $this->table('student_profiles')
-            . ' WHERE school_id = ? AND status = \'active\' AND class_id IN (' . implode(',', array_fill(0, count($classIds), '?')) . ')', [$schoolId, ...$classIds]);
+        [$deptSql, $deptParams] = self::departmentSql($exam);
+        $row = $this->row('SELECT COUNT(*) AS total, SUM(sp.photo_path IS NULL OR sp.photo_path = \'\') AS missing FROM ' . $this->table('student_profiles') . ' sp
+            JOIN ' . $this->table('school_classes') . ' c ON c.id = sp.class_id
+            WHERE sp.school_id = ? AND sp.status = \'active\' AND sp.class_id IN (' . implode(',', array_fill(0, count($classIds), '?')) . ')' . $deptSql, [$schoolId, ...$classIds, ...$deptParams]);
         return [(int) ($row['total'] ?? 0), (int) ($row['missing'] ?? 0)];
     }
 
@@ -189,12 +228,14 @@ final class SchoolExam extends Model
     }
 
     /** Exams a student can see: published, for their class, not yet past + recent past. @return list<array<string, mixed>> */
-    public function forClass(int $schoolId, int $classId): array
+    public function forClass(int $schoolId, int $classId, ?int $studentDepartment = null, ?int $classDepartment = null): array
     {
-        return $this->rows('SELECT e.id, e.title, e.type, e.starts_at, e.ends_at, e.duration_minutes, e.instructions, e.settings,
+        $rows = $this->rows('SELECT e.id, e.title, e.type, e.starts_at, e.ends_at, e.duration_minutes, e.instructions, e.settings,
                 (SELECT GROUP_CONCAT(p.subject ORDER BY p.position SEPARATOR \', \') FROM ' . $this->table('school_exam_papers') . ' p WHERE p.exam_id = e.id) AS subjects,
                 (SELECT SUM(p.question_count) FROM ' . $this->table('school_exam_papers') . ' p WHERE p.exam_id = e.id) AS question_total
             FROM ' . $this->table('school_exams') . ' e JOIN ' . $this->table('school_exam_classes') . ' ec ON ec.exam_id = e.id AND ec.class_id = ?
             WHERE e.school_id = ? AND e.status = \'published\' AND e.ends_at >= ? ORDER BY e.starts_at LIMIT 50', [$classId, $schoolId, gmdate('Y-m-d H:i:s', time() - 7 * 86400)]);
+        // Exams set for other departments (e.g. only Commercial) are not shown to this student.
+        return array_values(array_filter($rows, static fn (array $e): bool => self::allowsDepartment(['settings' => json_decode((string) $e['settings'], true) ?: []], $studentDepartment, $classDepartment)));
     }
 }
