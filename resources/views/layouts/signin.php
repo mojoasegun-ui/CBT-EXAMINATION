@@ -12,16 +12,8 @@ use ExamCore\Models\PlatformSettings;
 
 $home = static fn (string $file): string => e(asset('images/aremu/home/' . $file));
 $stats = is_callable($platformStats ?? null) ? ($platformStats)() : null;
-$name = trim((string) $appName);
-$cut = strrpos($name, ' ');
-$nameA = $cut === false ? $name : substr($name, 0, $cut + 1);
-$nameB = $cut === false ? '' : substr($name, $cut + 1);
-$company = PlatformSettings::COMPANY;
-$cap = '<svg viewBox="0 0 48 40" aria-hidden="true"><path d="M24 3 2 13l22 10 22-10L24 3Z" fill="#FF8A1F"/><path d="M11 18.5v8.2C14.3 30.4 18.9 32.5 24 32.5s9.7-2.1 13-5.8v-8.2L24 24.4 11 18.5Z" fill="#F45B00"/><path d="M42 14.5v11" stroke="#FFC46B" stroke-width="2.6" stroke-linecap="round"/><circle cx="42" cy="27" r="2.4" fill="#FFC46B"/></svg>';
-$fmt = static fn (int $n): string => number_format($n);
 $full = !empty($homeSections);
-// In-page link on the full sign-in page; from the other pages it leads back to that section.
-$here = static fn (string $anchor): string => $full ? $anchor : url('/login') . $anchor;
+require __DIR__ . '/../partials/front-vars.php';
 ?>
 <!doctype html>
 <html lang="en">
@@ -34,27 +26,7 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
 <?php require __DIR__ . '/../partials/portal/toasts.php'; ?>
 <a class="hx-skip" href="#login">Skip to sign in</a>
 
-<header class="hx-nav" data-hx-nav>
-    <div class="hx-nav-in">
-        <a href="<?= e(url('/login')) ?>" class="hx-brand" aria-label="<?= e($appName) ?> home">
-            <span class="hx-cap"><?= $cap ?></span>
-            <span><span class="hx-brand-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></span><span class="hx-brand-sub">By <?= e($company) ?></span></span>
-        </a>
-        <nav class="hx-menu" id="hx-menu" aria-label="Main" data-hx-menu>
-            <a href="<?= e(url('/login')) ?>" aria-current="page">Home</a>
-            <a href="<?= e($here('#features')) ?>">Features</a>
-            <a href="<?= e(url('/get-started')) ?>">For Schools</a>
-            <a href="<?= e(url('/aremu#pricing')) ?>">Pricing</a>
-            <a href="<?= e(url('/aremu#about')) ?>">About</a>
-            <span class="hx-menu-cta"><a class="hx-btn hx-btn-ghost" href="<?= e(url('/aremu#contact')) ?>">Request Demo</a><a class="hx-btn hx-btn-orange" href="<?= e(url('/get-started')) ?>">Get Started</a></span>
-        </nav>
-        <div class="hx-actions">
-            <a class="hx-btn hx-btn-ghost" href="<?= e(url('/aremu#contact')) ?>">Request Demo</a>
-            <a class="hx-btn hx-btn-orange" href="<?= e(url('/get-started')) ?>"><?= icon('sparkles', 'h-4 w-4') ?>Get Started</a>
-        </div>
-        <button type="button" class="hx-burger" aria-label="Open menu" aria-expanded="false" aria-controls="hx-menu" data-hx-burger><span></span><span></span><span></span></button>
-    </div>
-</header>
+<?php $navActive = 'home'; require __DIR__ . '/../partials/front-nav.php'; ?>
 
 <main id="main">
     <section class="hx-hero">
@@ -197,18 +169,7 @@ $here = static fn (string $anchor): string => $full ? $anchor : url('/login') . 
     <a class="hx-btn hx-btn-light" href="<?= e(url('/')) ?>"><?= icon('book', 'h-5 w-5') ?>Practise free</a>
 </nav>
 
-<footer class="hx-footer">
-    <div class="hx-footer-in">
-        <div class="hx-footer-brand">
-            <a href="<?= e(url('/login')) ?>" class="hx-brand"><span class="hx-cap"><?= $cap ?></span><span><span class="hx-brand-name"><?= e($nameA) ?><b><?= e($nameB) ?></b></span><span class="hx-brand-sub">By <?= e($company) ?></span></span></a>
-            <p><?= e($tagline ?? 'Innovative Learning, Greater Future.') ?> Computer-based testing and examination management for Nigerian schools.</p>
-        </div>
-        <div><h3>Platform</h3><a href="<?= e($here('#features')) ?>">Features</a><a href="<?= e(url('/')) ?>">Free practice</a><a href="<?= e(url('/check-result')) ?>">Check a result</a><a href="<?= e(url('/student/login')) ?>">Student sign in</a></div>
-        <div><h3>Schools</h3><a href="<?= e(url('/get-started')) ?>">Register your school</a><a href="<?= e(url('/aremu#pricing')) ?>">Pricing</a><a href="<?= e(url('/login?as=admin')) ?>">Admin sign in</a><a href="<?= e(url('/aremu#contact')) ?>">Contact &amp; demo</a></div>
-        <div><h3>Company</h3><a href="<?= e(url('/aremu#about')) ?>">About</a><a href="<?= e(url('/privacy')) ?>">Privacy Policy</a><a href="<?= e(url('/terms')) ?>">Terms of Service</a></div>
-    </div>
-    <p class="hx-copy">&copy; <?= date('Y') ?> <?= e($company) ?>. <?= e($appName) ?> is developed by <?= e($company) ?>.</p>
-</footer>
+<?php require __DIR__ . '/../partials/front-footer.php'; ?>
 <script defer src="<?= e(asset('js/signin.js')) ?>"></script>
 </body>
 </html>

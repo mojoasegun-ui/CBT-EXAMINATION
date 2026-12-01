@@ -25,6 +25,7 @@ return static function (Router $router, Container $container): void {
         return new Response('', 204, ['Cache-Control' => 'no-store']);
     });
     $router->get('/aremu', static fn (Request $request) => $container->get(\ExamCore\Controllers\MarketingController::class)->aremu($request), name: 'marketing.aremu');
+    $router->get('/pricing', static fn (Request $request) => $container->get(\ExamCore\Controllers\MarketingController::class)->pricing($request), name: 'marketing.pricing');
     $router->get('/manifest.webmanifest', static function () use ($container): Response {
         $app = $container->get('config')['app'];
         $icon = static fn (string $file, string $size, string $purpose): array => ['src' => 'assets/icons/' . $file, 'sizes' => $size, 'type' => 'image/png', 'purpose' => $purpose];
