@@ -12,7 +12,7 @@ return [
     [
         'date' => '2026-12-02',
         'title' => 'Public site revamp: one design, working links, phone-first',
-        'commits' => ['(this release)'],
+        'commits' => ['91c06cf'],
         'migration' => null,
         'changes' => [
             'The main address (/) is now the Aremu CBT home page. Free practice moved to /practice (one tap from Home); the old selector stays at /practice/classic. A signed-in person opening / sees the splash then their dashboard; the installed app, signed out, opens student sign-in.',
