@@ -19,7 +19,7 @@ final class FlyerController extends PortalController
 
     public function console(Request $request): Response
     {
-        $target = url('/?source=flyer');
+        $target = url('/practice?source=flyer');
         return $this->flyer($request, [
             'area' => 'console', 'school' => null, 'target' => $target,
             'headline' => 'Practise WAEC, NECO & JAMB CBT for free',

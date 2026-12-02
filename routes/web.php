@@ -8,7 +8,9 @@ use ExamCore\Core\Response;
 use ExamCore\Core\Router;
 
 return static function (Router $router, Container $container): void {
-    $router->get('/', static fn (Request $request) => $container->get(SimulatorController::class)->index($request), name: 'simulator.home');
+    // The main address is the Aremu CBT home page; the original "Practice WAEC the smart way" selector keeps working at /practice/classic.
+    $router->get('/', static fn (Request $request) => $container->get(\ExamCore\Controllers\LandingController::class)->index($request), name: 'home');
+    $router->get('/practice/classic', static fn (Request $request) => $container->get(SimulatorController::class)->index($request), name: 'simulator.home');
     // Hosts without cron or post-response work (free shared hosting): browsers ping this quietly so queued phone alerts, emails
     // and maintenance still run, without any visitor waiting for them.
     $router->get('/tick', static function () use ($container): Response {

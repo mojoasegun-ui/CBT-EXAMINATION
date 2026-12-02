@@ -7,7 +7,6 @@ $mode = 'parent';
 <?php ob_start(); require __DIR__ . '/../partials/signin-tabs.php'; $tabsHtml = ob_get_clean(); ?>
 <h2 class="si-h" data-si-h><?= e($activeTab[4]) ?></h2>
 <p class="si-sub" data-si-sub><?= e($activeTab[5]) ?></p>
-<?= $tabsHtml ?>
 <form method="post" action="<?= e(url('/check-result')) ?>" class="si-form" data-submit-once novalidate>
     <input type="hidden" name="_csrf_token" value="<?= e($csrfToken) ?>">
     <label class="si-field"><span class="si-ico"><?= icon('school', 'h-5 w-5') ?></span>

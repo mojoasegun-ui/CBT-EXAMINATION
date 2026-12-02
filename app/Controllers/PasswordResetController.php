@@ -23,7 +23,7 @@ final class PasswordResetController extends PortalController
 
     public function forgotForm(Request $request): Response
     {
-        return $this->page($request, 'auth/forgot', ['title' => 'Reset your password', 'area' => 'school', 'sent' => $request->query('sent') === '1'], 'layouts/signin');
+        return $this->page($request, 'auth/forgot', ['title' => 'Reset your password', 'area' => 'school', 'side' => 'recover', 'sent' => $request->query('sent') === '1'], 'layouts/front-form');
     }
 
     public function forgotSend(Request $request): Response
@@ -45,7 +45,7 @@ final class PasswordResetController extends PortalController
     {
         $token = (string) ($parameters['token'] ?? '');
         $valid = $this->recovery->inspect($token) !== null;
-        return $this->page($request, 'auth/reset', ['title' => 'Choose a new password', 'area' => 'school', 'token' => $token, 'valid' => $valid], 'layouts/signin', $valid ? 200 : 410);
+        return $this->page($request, 'auth/reset', ['title' => 'Choose a new password', 'area' => 'school', 'side' => 'recover', 'token' => $token, 'valid' => $valid], 'layouts/front-form', $valid ? 200 : 410);
     }
 
     public function resetSave(Request $request, array $parameters): Response

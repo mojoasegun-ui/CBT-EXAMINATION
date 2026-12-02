@@ -72,6 +72,7 @@ final class AuthController extends PortalController
             'action' => url('/login'),
             'next' => $request->query('next'),
             'homeSections' => true,
+            'autoOpen' => true, // a dedicated sign-in address: on a phone the sign-in sheet is open straight away
         ], 'layouts/signin');
     }
 

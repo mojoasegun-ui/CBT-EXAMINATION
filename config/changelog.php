@@ -10,6 +10,20 @@ declare(strict_types=1);
  */
 return [
     [
+        'date' => '2026-12-02',
+        'title' => 'Public site revamp: one design, working links, phone-first',
+        'commits' => ['(this release)'],
+        'migration' => null,
+        'changes' => [
+            'The main address (/) is now the Aremu CBT home page. Free practice moved to /practice (one tap from Home); the old selector stays at /practice/classic. A signed-in person opening / sees the splash then their dashboard; the installed app, signed out, opens student sign-in.',
+            'Phones: a bar fixed at the bottom of every public page with "Log in" and "Register your school"; the hero has Log In, Register your school and a free-practice link. Login pages open the sign-in sheet straight away; the sheet has "Register your school free" on every tab.',
+            'Links: Home and the logo no longer point at the page you are on; a link to the current page scrolls to the top instead of reloading (public/assets/js/front.js). Menu and footer links verified by a phone-size test robot.',
+            'Register a school, forgot/reset password and check-a-result now use a form page layout (layouts/front-form.php): the form is on screen at once on a phone, with a benefits panel on desktop. Previously the form was hidden in a sheet on the register page.',
+            '/aremu, /practice (visitors), /privacy and /terms use the same header and footer as the home page. Footer logo name is readable on the dark footer.',
+        ],
+        'files' => ['app/Controllers/LandingController.php', 'routes/web.php', 'resources/views/layouts/front-form.php', 'resources/views/layouts/signin.php', 'resources/views/layouts/doc.php', 'resources/views/layouts/practice.php', 'resources/views/marketing/aremu.php', 'resources/views/partials/front-nav.php', 'resources/views/partials/front-footer.php', 'public/assets/js/front.js', 'resources/css/portal.css'],
+    ],
+    [
         'date' => '2026-12-01',
         'title' => 'Exam: Finish and submit on the last question; student sign-in without school code',
         'commits' => ['78d895e'],

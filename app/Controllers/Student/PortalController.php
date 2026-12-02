@@ -45,6 +45,7 @@ final class PortalController extends BasePortal
             'title' => 'Student sign-in',
             'schoolCode' => preg_match('/^[a-z0-9-]{1,60}$/', $slug) ? $slug : '',
             'homeSections' => true,
+            'autoOpen' => true, // a dedicated sign-in address: on a phone the sign-in sheet is open straight away
         ], 'layouts/signin');
     }
 

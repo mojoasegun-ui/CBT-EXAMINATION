@@ -22,7 +22,7 @@ require __DIR__ . '/../partials/front-vars.php';
     <link rel="preload" as="image" href="<?= $home('aremu-cbt-students-3d.webp') ?>" media="(min-width: 768px)" fetchpriority="high">
     <link rel="preload" as="image" href="<?= $home('slide-students.webp') ?>" media="(max-width: 767px)" fetchpriority="high">
 </head>
-<body class="hx-body" data-hx-open="<?= !empty($errors) || (is_array($flash ?? null) && ($flash['type'] ?? '') === 'error') ? '1' : '0' ?>">
+<body class="hx-body" data-hx-open="<?= !empty($errors) || !empty($autoOpen) || (is_array($flash ?? null) && ($flash['type'] ?? '') === 'error') ? '1' : '0' ?>">
 <?php require __DIR__ . '/../partials/portal/toasts.php'; ?>
 <a class="hx-skip" href="#login">Skip to sign in</a>
 
@@ -37,8 +37,9 @@ require __DIR__ . '/../partials/front-vars.php';
                 <p class="hx-lead">Create, conduct and manage secure computer-based tests, exams and assessments with real-time results.</p>
                 <div class="hx-mobile-cta">
                     <a class="hx-btn hx-btn-orange hx-btn-lg" href="#login" data-hx-open-login><?= icon('arrow-right', 'h-5 w-5') ?>Log In to CBT</a>
-                    <a class="hx-btn hx-btn-light hx-btn-lg" href="<?= e(url('/get-started')) ?>"><?= icon('school', 'h-5 w-5') ?>For Schools</a>
+                    <a class="hx-btn hx-btn-light hx-btn-lg" href="<?= e(url('/get-started')) ?>"><?= icon('sparkles', 'h-5 w-5') ?>Register your school</a>
                 </div>
+                <p class="hx-mobile-free"><a href="<?= e(url('/practice')) ?>"><?= icon('book', 'h-4 w-4') ?>Practise JAMB, WAEC and NECO free</a></p>
             </div>
 
             <div class="hx-visual">
@@ -94,6 +95,7 @@ require __DIR__ . '/../partials/front-vars.php';
                         <p class="hx-card-by">By <?= e($company) ?></p>
                     </div>
                     <?= $content ?>
+                    <p class="hx-card-new">New to <?= e($appName) ?>? <a href="<?= e(url('/get-started')) ?>">Register your school free</a></p>
                 </div>
             </div>
         </div>
@@ -136,9 +138,9 @@ require __DIR__ . '/../partials/front-vars.php';
             <?php foreach ([
                 ['JSS examinations', 'Tests, CA and terminal exams for JSS 1–3.', url('/get-started'), 'For schools'],
                 ['SSS examinations', 'Science, arts and commercial papers for SSS 1–3.', url('/get-started'), 'For schools'],
-                ['UTME practice', 'JAMB-style timed practice with instant scores.', url('/'), 'Practise free'],
-                ['WAEC practice', 'Past-question practice by subject and year.', url('/'), 'Practise free'],
-                ['NECO practice', 'NECO-style questions to prepare with confidence.', url('/'), 'Practise free'],
+                ['UTME practice', 'JAMB-style timed practice with instant scores.', url('/practice'), 'Practise free'],
+                ['WAEC practice', 'Past-question practice by subject and year.', url('/practice'), 'Practise free'],
+                ['NECO practice', 'NECO-style questions to prepare with confidence.', url('/practice'), 'Practise free'],
                 ['Custom school exams', 'Your own papers on the CBT or printed with answer sheets.', url('/get-started'), 'For schools'],
             ] as $i => [$t, $d, $href, $cta]): ?>
                 <a class="hx-cat" href="<?= e($href) ?>"><span class="hx-cat-n"><?= sprintf('%02d', $i + 1) ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p><span class="hx-cat-cta"><?= e($cta) ?><?= icon('arrow-right', 'h-4 w-4') ?></span></a>
@@ -170,11 +172,6 @@ require __DIR__ . '/../partials/front-vars.php';
     <?php endif; ?>
 </main>
 <div class="hx-backdrop" data-hx-backdrop hidden></div>
-<nav class="hx-mbar" data-hx-mbar aria-label="Quick actions">
-    <a class="hx-btn hx-btn-orange" href="#login" data-hx-open-login><?= icon('arrow-right', 'h-5 w-5') ?>Log In to CBT</a>
-    <a class="hx-btn hx-btn-light" href="<?= e(url('/')) ?>"><?= icon('book', 'h-5 w-5') ?>Practise free</a>
-</nav>
-
 <?php require __DIR__ . '/../partials/front-footer.php'; ?>
 <script defer src="<?= e(asset('js/signin.js')) ?>"></script>
 </body>

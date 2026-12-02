@@ -12,5 +12,5 @@ $company = PlatformSettings::COMPANY;
 // The Aremu CBT mark (cap on a computer screen with a tick), inline so it is sharp and needs no extra download.
 $cap = (string) @file_get_contents(dirname(__DIR__, 3) . '/public/assets/images/aremu/logo/aremu-cbt-mark.svg');
 $fmt = static fn (int $n): string => number_format($n);
-// In-page link on the full sign-in page; from the other pages it leads back to that section.
-$here = static fn (string $anchor): string => $full ? $anchor : url('/login') . $anchor;
+// In-page link on the home page; from the other pages it leads back to that section of the home page.
+$here = static fn (string $anchor): string => $full ? $anchor : url('/') . $anchor;

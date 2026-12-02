@@ -24,7 +24,7 @@ final class RegistrationController extends PortalController
 
     public function form(Request $request): Response
     {
-        return $this->page($request, 'auth/get-started', ['title' => 'Create your school', 'area' => 'school', 'states' => SchoolService::NIGERIAN_STATES], 'layouts/signin');
+        return $this->page($request, 'auth/get-started', ['title' => 'Create your school', 'area' => 'school', 'side' => 'register', 'states' => SchoolService::NIGERIAN_STATES], 'layouts/front-form');
     }
 
     public function submit(Request $request): Response
@@ -70,15 +70,15 @@ final class RegistrationController extends PortalController
     {
         return $this->page($request, 'auth/get-started-sent', [
             'title' => 'Check your email', 'area' => 'school',
-            'email' => (string) $this->session->pull('signup_email', ''), 'devLink' => (string) $this->session->pull('signup_link', ''),
-        ], 'layouts/signin');
+            'email' => (string) $this->session->pull('signup_email', ''), 'devLink' => (string) $this->session->pull('signup_link', ''), 'side' => 'register',
+        ], 'layouts/front-form');
     }
 
     public function confirmForm(Request $request, array $parameters): Response
     {
         $token = (string) ($parameters['token'] ?? '');
         $found = $this->registration->peek($token);
-        return $this->page($request, 'auth/get-started-confirm', ['title' => 'Confirm your school', 'area' => 'school', 'token' => $token, 'found' => $found], 'layouts/signin', $found === null ? 410 : 200);
+        return $this->page($request, 'auth/get-started-confirm', ['title' => 'Confirm your school', 'area' => 'school', 'token' => $token, 'found' => $found, 'side' => 'register'], 'layouts/front-form', $found === null ? 410 : 200);
     }
 
     public function confirm(Request $request, array $parameters): Response

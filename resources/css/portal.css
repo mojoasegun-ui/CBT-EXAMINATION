@@ -1961,3 +1961,73 @@ html[data-text="3"] main,html[data-text="3"] #sidebar nav{zoom:1.4}
 @keyframes hx-chip-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @media (min-width:768px) and (prefers-reduced-motion:reduce){.hx-visual .hx-slide-d img,.hx-chip,.hx-intro>*,.hx-points>*{animation:none!important}}
 @media (min-width:768px){.hx-nav .hx-burger{background:#EEF3FF}.hx-nav .hx-burger span{background:#062B83!important}.hx-nav .hx-menu[data-open]{background:#fff}.hx-nav .hx-menu[data-open]>a{color:#0f172a}}
+
+/* ================= Front door v5 (phones): a bar that is always on screen with the two things a visitor needs ================= */
+.hx-dock,.hx-mobile-free{display:none}
+@media (max-width:767px){
+    .hx-dock{display:flex;gap:.6rem;position:fixed;left:0;right:0;bottom:0;z-index:60;padding:.65rem .8rem calc(.65rem + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid #E0E7F2;box-shadow:0 -14px 30px -18px rgba(6,43,131,.55)}
+    .hx-dock .hx-btn{flex:1 1 0;min-height:3rem;justify-content:center;padding:.7rem .6rem;font-size:.93rem;white-space:nowrap}
+    .hx-dock .hx-btn-light{border:1.5px solid #C9D6F2;color:#062B83;background:#fff}
+    .hx-dock .hx-btn-orange{flex:1.45 1 0}
+    .hx-dock [hidden]{display:none}
+    .hx-footer{padding-bottom:5.5rem}
+    html.hx-locked .hx-dock{display:none}
+    .hx-mobile-cta .hx-btn{min-height:3rem}
+    .hx-mobile-free{display:block;margin:.85rem 0 0;text-align:center;font-size:.9rem}
+    .hx-mobile-free a{display:inline-flex;align-items:center;gap:.4rem;color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+    .hx-menu a{min-height:3rem;display:flex;align-items:center}
+}
+
+/* ================= Form pages (register a school, password help, check a result) ================= */
+.hx-form-main{padding:1.25rem 0 3rem;background:radial-gradient(60% 40% at 10% 0%,rgba(37,99,235,.10),transparent 70%),radial-gradient(45% 40% at 95% 10%,rgba(249,115,22,.09),transparent 70%),linear-gradient(180deg,#fff 0%,#F4F7FF 100%)}
+.hx-form-grid{display:grid;gap:1.1rem;max-width:1080px;margin:0 auto;padding:0 clamp(.85rem,3vw,2rem)}
+.hx-form-side .hx-eyebrow{margin:.2rem 0 .3rem}
+.hx-form-side h1{margin:0;font-size:clamp(1.55rem,5.5vw,2.3rem);line-height:1.15;letter-spacing:-.02em;font-weight:800;color:#062B83}
+.hx-form-side ul{display:none;margin:1.1rem 0 0;padding:0;list-style:none;gap:.7rem}
+.hx-form-side li{display:flex;gap:.6rem;align-items:flex-start;color:#334155;font-size:.98rem}
+.hx-form-side li svg{flex:none;color:#16A34A;margin-top:.1rem}
+.hx-form-card .hx-card.sx-card{margin:0 auto;max-width:34rem}
+.hx-form-card .si-form input:not([type=checkbox]),.hx-form-card .si-form select{min-height:3rem;font-size:1rem}
+@media (min-width:900px){
+    .hx-form-main{padding:2.5rem 0 4rem}
+    .hx-form-grid{grid-template-columns:minmax(0,1fr) minmax(380px,460px);gap:2.5rem;align-items:center}
+    .hx-form-side{padding:2.4rem 2.2rem;border-radius:1.75rem;color:#fff;background:linear-gradient(150deg,#062B83 0%,#0A3FB5 60%,#1D5FE6 100%);box-shadow:0 40px 80px -40px rgba(6,43,131,.7)}
+    .hx-form-side h1{color:#fff;font-size:2.2rem}
+    .hx-form-side .hx-eyebrow{color:#FDBA74}
+    .hx-form-side ul{display:grid}
+    .hx-form-side li{color:#E5EDFF}
+    .hx-form-side li svg{color:#86EFAC}
+}
+@media (max-width:767px){.hx-formpage .hx-footer{padding-bottom:5.5rem}}
+/* The footer logo name must be readable on the dark footer */
+.hx-footer .hx-brand-name{color:#fff}
+.hx-footer .hx-brand-name b{color:#FF8A1F}
+
+/* Form pages: spacing wins over the older "main#main{padding:0}" rule; no slide-up handle or duplicate logo row on the form card */
+.hx-body main#main.hx-form-main{padding:1.4rem 0 3rem}
+@media (min-width:900px){.hx-body main#main.hx-form-main{padding:2.5rem 0 4rem}}
+.hx-form-card .hx-card::before,.hx-form-card .hx-card::after{display:none!important}
+@media (max-width:767px){
+    .hx-form-card .hx-card-head{display:none}
+    .hx-form-card .hx-card.sx-card{padding:1.3rem 1.1rem 1.2rem;border-radius:1.4rem;box-shadow:0 24px 50px -30px rgba(6,43,131,.5),0 2px 6px rgba(6,43,131,.08)}
+}
+/* Phone sign-in sheet: logo tile and name side by side, centred, clear of the close button */
+@media (max-width:767px){
+    .hx-login .hx-card-head{justify-content:center;align-items:center;gap:.6rem;padding:0 2.6rem}
+    .hx-login .hx-card-head .hx-card-cap{margin:0;width:2.7rem;height:2.7rem}
+    .hx-login .hx-card-name{margin:0}
+}
+
+/* Public documents (privacy, terms) on the shared front-door shell */
+.hx-body main#main.hx-doc{max-width:46rem;margin:0 auto;padding:1.6rem clamp(1rem,4vw,1.5rem) 3rem}
+@media (min-width:900px){.hx-body main#main.hx-doc{padding-top:2.6rem}}
+
+/* Public documents (privacy, terms) on the shared front-door shell */
+.hx-body main#main.hx-doc{max-width:46rem;margin:0 auto;padding:1.6rem clamp(1rem,4vw,1.5rem) 3rem}
+@media (min-width:900px){.hx-body main#main.hx-doc{padding-top:2.6rem}}
+/* Practice Centre for visitors (shared shell): keep the page padding that the front-door "main#main{padding:0}" rule removes */
+.hx-body main#main.max-w-6xl{padding:1.5rem 1rem 2rem}
+@media (min-width:640px){.hx-body main#main.max-w-6xl{padding:2rem 1.5rem 3rem}}
+/* Inside the sign-in card: the way for a new school to register, visible on every tab */
+.hx-card-new{margin:.9rem 0 0;padding-top:.85rem;border-top:1px solid #E6ECF7;text-align:center;font-size:.9rem;color:#475569}
+.hx-card-new a{color:#E35D00;font-weight:700;text-decoration:underline;text-underline-offset:3px}

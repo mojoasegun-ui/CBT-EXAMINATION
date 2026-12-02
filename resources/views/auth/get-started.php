@@ -11,7 +11,7 @@ $cls = static fn (string $key): string => isset($errors[$key]) ? ' is-error' : '
     <div class="si-hp" aria-hidden="true"><label>Leave this empty<input type="text" name="company_website" tabindex="-1" autocomplete="off"></label></div>
 
     <div><label class="si-field<?= $cls('school_name') ?>"><span class="si-ico"><?= icon('school', 'h-5 w-5') ?></span>
-        <input name="school_name" type="text" required autofocus maxlength="160" autocomplete="organization" value="<?= e((string) ($old['school_name'] ?? '')) ?>" placeholder="School name" aria-label="School name"></label><?= $err('school_name') ?></div>
+        <input name="school_name" type="text" required maxlength="160" autocomplete="organization" value="<?= e((string) ($old['school_name'] ?? '')) ?>" placeholder="School name" aria-label="School name"></label><?= $err('school_name') ?></div>
 
     <div><label class="si-field<?= $cls('admin_name') ?>"><span class="si-ico"><?= icon('user', 'h-5 w-5') ?></span>
         <input name="admin_name" type="text" required maxlength="120" autocomplete="name" value="<?= e((string) ($old['admin_name'] ?? '')) ?>" placeholder="Your full name" aria-label="Your full name"></label><?= $err('admin_name') ?></div>

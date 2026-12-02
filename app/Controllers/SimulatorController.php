@@ -44,19 +44,6 @@ final class SimulatorController extends Controller
 
     public function index(Request $request): Response
     {
-        // Still signed in (the session has not timed out)? Show the splash and open their own dashboard. "?practice=1"
-        // keeps the free practice page reachable for them.
-        if ($request->query('practice') === null) {
-            $home = match ($this->service(\ExamCore\Core\Auth\Guard::class)->role()) {
-                'owner' => '/console',
-                'student' => '/student',
-                'school_admin', 'teacher', 'reviewer' => '/school',
-                default => null,
-            };
-            if ($home !== null) {
-                return new Response($this->view->render('public/splash', ['target' => url($home)]), 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-store, private']);
-            }
-        }
         $sessionToken = $this->sessionToken();
         $recent = array_map(function (array $attempt) use ($sessionToken): array {
             $attempt['token'] = $this->attemptToken((int) $attempt['attempt_id'], $sessionToken);
@@ -286,7 +273,7 @@ final class SimulatorController extends Controller
 
     private function backToSelector(string $errorCode): Response
     {
-        return Response::redirect($this->baseUrl() . '/?error=' . rawurlencode($errorCode) . '#exam-selector', 303);
+        return Response::redirect($this->baseUrl() . '/practice/classic?error=' . rawurlencode($errorCode) . '#exam-selector', 303);
     }
 
     private function sessionToken(): string

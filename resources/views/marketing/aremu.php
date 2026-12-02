@@ -46,69 +46,13 @@ $tag = 'Innovative Learning. Greater Future.';
     <meta name="description" content="<?= e($brand) ?> brings school management and Aremu CBT together: results, report cards, exams, announcements and more for Nigerian schools.">
     <title><?= e($brand) ?> | School management and CBT for Nigerian schools</title>
     <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/portal.css')) ?>">
     <script defer src="<?= e(asset('js/aremu.js')) ?>"></script>
 </head>
-<body class="bg-white text-ink antialiased">
+<body class="hx-body bg-white text-ink antialiased">
 <a href="#main" class="skip-link">Skip to content</a>
 
-<header class="am-header" data-am-header>
-    <div class="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-        <a href="#top" class="flex min-w-0 items-center gap-3" aria-label="<?= e($brand) ?> home">
-            <span class="am-logo-tile"><img src="<?= $mark ?>" width="40" height="40" alt=""></span>
-            <span class="min-w-0 leading-none"><span class="block font-display text-[19px] font-extrabold tracking-tight text-white">Aremu <span class="text-orange-400">Technology</span></span><span class="mt-1 block text-[11px] font-semibold uppercase tracking-[.18em] text-blue-200">Makers of Aremu CBT</span></span>
-        </a>
-
-        <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
-            <a href="#top" class="am-link is-active">Home</a>
-            <div class="am-dd" data-am-dd>
-                <button type="button" class="am-link" aria-expanded="false" aria-haspopup="true" data-am-dd-btn>Our Products <?= $i('chev', 'h-4 w-4') ?></button>
-                <div class="am-dd-menu" role="menu">
-                    <a role="menuitem" href="#products">School Management System</a>
-                    <a role="menuitem" href="<?= e(url('/')) ?>">Aremu CBT (free practice)</a>
-                    <a role="menuitem" href="#modules">All modules</a>
-                </div>
-            </div>
-            <a href="#pricing" class="am-link">Pricing</a>
-            <a href="#about" class="am-link">About Us</a>
-            <div class="am-dd" data-am-dd>
-                <button type="button" class="am-link" aria-expanded="false" aria-haspopup="true" data-am-dd-btn>Support <?= $i('chev', 'h-4 w-4') ?></button>
-                <div class="am-dd-menu" role="menu">
-                    <a role="menuitem" href="#how">How it works</a>
-                    <a role="menuitem" href="#faq">Questions and answers</a>
-                    <a role="menuitem" href="#contact">Talk to us</a>
-                </div>
-            </div>
-        </nav>
-
-        <div class="flex items-center gap-2">
-            <div class="am-dd hidden sm:block" data-am-dd>
-                <button type="button" class="am-btn-ghost" aria-expanded="false" aria-haspopup="true" data-am-dd-btn>Login <?= $i('chev', 'h-4 w-4') ?></button>
-                <div class="am-dd-menu am-dd-right" role="menu">
-                    <a role="menuitem" href="<?= e(url('/student/login')) ?>">Student</a>
-                    <a role="menuitem" href="<?= e(url('/login')) ?>">Teacher or school admin</a>
-                    <a role="menuitem" href="<?= e(url('/check-result')) ?>">Parent: check a result</a>
-                </div>
-            </div>
-            <a href="<?= e(url('/get-started')) ?>" class="am-btn-solid hidden sm:inline-flex">Get Started</a>
-            <button type="button" class="am-burger lg:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="am-menu" data-am-burger><?= $i('menu', 'h-6 w-6') ?></button>
-        </div>
-    </div>
-
-    <div id="am-menu" class="am-menu hidden" data-am-menu>
-        <a href="#top" data-am-close>Home</a>
-        <a href="#products" data-am-close>Our products</a>
-        <a href="#modules" data-am-close>Modules</a>
-        <a href="#how" data-am-close>How it works</a>
-        <a href="#pricing" data-am-close>Pricing</a>
-        <a href="#about" data-am-close>About us</a>
-        <a href="#faq" data-am-close>Questions</a>
-        <p class="am-menu-label">Sign in</p>
-        <a href="<?= e(url('/student/login')) ?>">Student</a>
-        <a href="<?= e(url('/login')) ?>">Teacher or school admin</a>
-        <a href="<?= e(url('/check-result')) ?>">Parent: check a result</a>
-        <a href="<?= e(url('/get-started')) ?>" class="am-btn-solid mt-3 w-full justify-center">Get Started</a>
-    </div>
-</header>
+<?php $full = false; $navActive = ''; require __DIR__ . '/../partials/front-vars.php'; require __DIR__ . '/../partials/front-nav.php'; ?>
 
 <main id="main">
     <!-- HERO -->
@@ -333,22 +277,6 @@ $tag = 'Innovative Learning. Greater Future.';
     </section>
 </main>
 
-<footer class="am-footer">
-    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div class="grid gap-8 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div>
-                <p class="flex items-center gap-3 font-display text-lg font-extrabold uppercase text-white"><span class="am-logo-tile"><img src="<?= $mark ?>" width="36" height="36" alt="" loading="lazy"></span><?= e($brand) ?></p>
-                <p class="mt-3 max-w-xs text-sm leading-6 text-blue-200"><?= e($tag) ?></p>
-            </div>
-            <div><h3>Products</h3><ul><li><a href="#products">School Management</a></li><li><a href="<?= e(url('/')) ?>">Aremu CBT</a></li><li><a href="#modules">Modules</a></li></ul></div>
-            <div><h3>Company</h3><ul><li><a href="#about">About us</a></li><li><a href="#pricing">Pricing</a></li><li><a href="#faq">Questions</a></li></ul></div>
-            <div><h3>Sign in</h3><ul><li><a href="<?= e(url('/student/login')) ?>">Student</a></li><li><a href="<?= e(url('/login')) ?>">Teacher or admin</a></li><li><a href="<?= e(url('/check-result')) ?>">Check a result</a></li></ul></div>
-        </div>
-        <div class="mt-10 flex flex-col gap-2 border-t border-white/15 pt-6 text-sm text-blue-200 sm:flex-row sm:justify-between">
-            <p>&copy; <?= date('Y') ?> <?= e($brand) ?>. All rights reserved.</p>
-            <p><a class="hover:text-white" href="<?= e(url('/privacy')) ?>">Privacy</a> &middot; <a class="hover:text-white" href="<?= e(url('/terms')) ?>">Terms</a></p>
-        </div>
-    </div>
-</footer>
+<?php require __DIR__ . '/../partials/front-footer.php'; ?>
 </body>
 </html>
